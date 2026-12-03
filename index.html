@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ame Barber Shop - Prenotazioni & Agenda</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
+                            serif: ['Playfair Display', 'serif'],
+                        },
+                        colors: {
+                            barber: {
+                                dark: '#0f1115',
+                                card: '#181b22',
+                                border: '#262b36',
+                                gold: '#d4af37',
+                                goldHover: '#e5c148',
+                            }
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-[#0f1115] bg-barber-dark text-gray-100 font-sans antialiased min-h-screen flex flex-col selection:bg-barber-gold selection:text-black">
+
+    <!-- Navbar Principale con Selettore Modalità -->
+    <header class="bg-barber-card/90 backdrop-blur-md border-b border-barber-border sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand (clic sull'icona per accesso rapido titolare) -->
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="handleLogoSecretClick()" title="Ame Barber Shop"
+                    class="w-10 h-10 rounded-xl bg-gradient-to-br from-barber-gold to-amber-600 flex items-center justify-center text-black shadow-lg shadow-amber-500/20 focus:outline-none">
+                    <i data-lucide="scissors" class="w-5 h-5 stroke-[2.5]"></i>
+                </button>
+                <div>
+                    <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-wide text-white">Ame Barber Shop</h1>
+                    <p class="text-[11px] text-barber-gold uppercase tracking-widest font-medium">Prenotazioni & Agenda</p>
+                </div>
+            </div>
+
+            <!-- Controlli Intestazione: Discreto per i clienti, completo per il titolare autenticato -->
+            <div class="flex items-center gap-2">
+                <!-- Icona discreta lucchetto visibile ai clienti -->
+                <button id="btn-owner-lock" type="button" onclick="openOwnerPinModal()" title="Accesso Riservato"
+                    class="p-2 rounded-xl text-gray-600 hover:text-gray-400 transition">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Switcher visibile SOLO dopo aver inserito il PIN titolare -->
+                <div id="owner-nav-controls" class="hidden items-center bg-barber-dark p-1 rounded-xl border border-barber-border gap-1">
+                    <button id="btn-mode-client" onclick="switchMode('client')"
+                        class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        <span>Vista Clienti</span>
+                    </button>
+                    <button id="btn-mode-owner" onclick="switchMode('owner')"
+                        class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow">
+                        <i data-lucide="shield" class="w-4 h-4"></i>
+                        <span>Area Titolare</span>
+                    </button>
+                    <button type="button" onclick="logoutOwner()" title="Blocca ed esci dall'Area Titolare"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-400 hover:bg-red-500/15 transition flex items-center gap-1">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Esci</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: AREA CLIENTI (Prenotazione Autonoma)                         -->
+    <!-- ===================================================================== -->
+    <main id="client-view" class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        
+        <!-- Banner Attivazione Notifiche Push & Promemoria -->
+        <div id="push-permission-banner" class="mb-6 bg-barber-card border border-barber-gold/35 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-barber-gold/15 text-barber-gold flex items-center justify-center shrink-0">
+                    <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white">Notifiche Push & Promemoria Appuntamento</h3>
+                    <p id="push-status-text" class="text-xs text-gray-400">Attiva le notifiche per sapere subito quando il barbiere conferma o rifiuta il taglio e ricevere un promemoria prima dell'orario.</p>
+                </div>
+            </div>
+            <button type="button" id="enable-push-btn" onclick="requestPushPermission()"
+                class="px-4 py-2 bg-barber-gold hover:bg-barber-goldHover text-black text-xs font-bold rounded-xl transition shrink-0 flex items-center justify-center gap-1.5">
+                <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+                <span>Attiva Notifiche</span>
+            </button>
+        </div>
+
+        <!-- Intestazione Benvenuto Cliente -->
+        <div class="text-center mb-8">
+            <span class="inline-block px-3 py-1 rounded-full bg-barber-gold/10 text-barber-gold text-xs font-semibold tracking-wider uppercase mb-3 border border-barber-gold/20">
+                Prenotazione Online 24/7
+            </span>
+            <h2 class="font-serif text-2xl sm:text-4xl font-bold text-white mb-2">Prenota il tuo appuntamento</h2>
+            <p class="text-sm text-gray-400 max-w-md mx-auto">Seleziona giorno e orario libero e conferma la tua poltrona da Ame Barber Shop.</p>
+        </div>
+
+        <!-- Sezione Le Tue Prenotazioni (Stato in tempo reale e Annullamento Cliente) -->
+        <div id="client-my-bookings-section" class="mb-8 bg-barber-card border border-barber-border rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-barber-border">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="clipboard-list" class="w-5 h-5 text-barber-gold"></i>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Le Tue Prenotazioni</h3>
+                        <p class="text-xs text-gray-400">Aggiornamenti in tempo reale dallo stato della barberia</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="tel" id="client-lookup-phone" placeholder="Cerca col tuo telefono..."
+                        class="bg-barber-dark border border-barber-border rounded-xl px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition w-44">
+                    <span id="client-bookings-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-barber-gold/15 text-barber-gold border border-barber-gold/25 shrink-0">
+                        0 attive
+                    </span>
+                </div>
+            </div>
+            <div id="client-my-bookings-list" class="space-y-3">
+                <!-- Card prenotazioni del cliente generate dinamicamente -->
+            </div>
+        </div>
+
+        <!-- Scheda Form Prenotazione Cliente -->
+        <div id="client-booking-card" class="bg-barber-card border border-barber-border rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <form id="client-booking-form" class="space-y-6">
+                
+                <!-- Step 1: Scelta Servizio -->
+                <div>
+                    <label class="block text-xs font-semibold text-barber-gold uppercase tracking-wider mb-2.5">
+                        1. Scegli il Servizio *
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="client-service-options">
+                        <!-- Opzione 1: Taglio fresco -->
+                        <button type="button" id="service-card-taglio" onclick="selectClientService('taglio')"
+                            class="text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-amber-500/10">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-barber-gold/15 text-barber-gold flex items-center justify-center shrink-0">
+                                    <i data-lucide="scissors" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-white text-sm sm:text-base">Taglio fresco</h3>
+                                    <p class="text-[11px] text-gray-400">Consulenza e styling inclusi</p>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 ml-2">
+                                <span id="client-price-taglio-display" class="text-xl sm:text-2xl font-bold text-barber-gold">€8</span>
+                            </div>
+                        </button>
+
+                        <!-- Opzione 2: Taglio fresco + barba -->
+                        <button type="button" id="service-card-barba" onclick="selectClientService('barba')"
+                            class="text-left bg-barber-dark border border-barber-border hover:border-barber-gold/50 rounded-xl p-4 flex items-center justify-between transition">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-gray-800 text-gray-300 flex items-center justify-center shrink-0">
+                                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-white text-sm sm:text-base">Taglio fresco + barba</h3>
+                                    <p class="text-[11px] text-gray-400">Taglio completo e rifinitura barba</p>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 ml-2">
+                                <span id="client-price-barba-display" class="text-xl sm:text-2xl font-bold text-white">€10</span>
+                            </div>
+                        </button>
+                    </div>
+                    <p id="client-service-duration-label" class="text-xs text-gray-400 mt-2">Durata: 45 minuti • Consulenza e styling inclusi</p>
+                </div>
+
+                <!-- Step 2: Scelta Data & Fascia Oraria Libera -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-barber-gold uppercase tracking-wider mb-2">
+                            2. Scegli il Giorno *
+                        </label>
+                        <input type="date" id="client-date" required
+                            class="w-full bg-barber-dark border border-barber-border rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-barber-gold uppercase tracking-wider mb-2">
+                            3. Fascia Oraria Libera *
+                        </label>
+                        <div id="client-slots-grid" class="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
+                            <!-- Slot orari generati dinamicamente -->
+                        </div>
+                        <input type="hidden" id="client-selected-time" required>
+                    </div>
+                </div>
+
+                <!-- Step 3: Dati Personali Cliente -->
+                <div class="pt-4 border-t border-barber-border">
+                    <label class="block text-xs font-semibold text-barber-gold uppercase tracking-wider mb-3">
+                        4. I Tuoi Dati
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1.5">Nome e Cognome *</label>
+                            <input type="text" id="client-name" required placeholder="Es. Marco Bianchi"
+                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1.5">Numero di Telefono *</label>
+                            <input type="tel" id="client-phone" required placeholder="Es. 333 1234567"
+                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-xs text-gray-400 mb-1.5">Note per il barbiere (opzionale)</label>
+                        <input type="text" id="client-notes" placeholder="Es. Sfumatura alta, barba corta..."
+                            class="w-full bg-barber-dark border border-barber-border rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                    </div>
+                </div>
+
+                <!-- Messaggio Errore Validazione Cliente -->
+                <div id="client-error-box" class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span id="client-error-text">Seleziona un orario disponibile prima di confermare.</span>
+                </div>
+
+                <!-- Bottone Invio Prenotazione -->
+                <button type="submit" id="client-submit-btn"
+                    class="w-full bg-barber-gold hover:bg-barber-goldHover text-black font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-amber-500/15 transition transform active:scale-[0.99] flex items-center justify-center gap-2 text-base">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                    <span>Conferma Prenotazione</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Schermata di Conferma Avvenuta Prenotazione Cliente -->
+        <div id="client-success-card" class="hidden bg-barber-card border border-amber-500/30 rounded-2xl p-8 text-center shadow-2xl">
+            <div class="w-16 h-16 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto mb-4 border border-amber-500/30">
+                <i data-lucide="clock" class="w-9 h-9"></i>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-white mb-2">Richiesta Inviata!</h3>
+            <p class="text-sm text-gray-400 mb-6">La tua richiesta è <strong class="text-amber-400">in attesa di conferma</strong> dal titolare di <strong class="text-barber-gold">Ame Barber Shop</strong>. Riceverai una notifica push non appena verrà approvata.</p>
+            
+            <div id="client-receipt-details" class="bg-barber-dark border border-barber-border rounded-xl p-5 max-w-md mx-auto text-left space-y-2.5 mb-6 text-sm">
+                <!-- Riepilogo inserito via JS -->
+            </div>
+
+            <button onclick="resetClientBookingView()" class="px-6 py-2.5 bg-barber-gold hover:bg-barber-goldHover text-black font-semibold rounded-xl transition inline-flex items-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Effettua un'altra prenotazione</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: AREA TITOLARE (Dashboard & Agenda Gestionale)                -->
+    <!-- ===================================================================== -->
+    <main id="owner-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Barra Stato Sincronizzazione Multi-Dispositivo -->
+        <div id="cloud-sync-bar" class="mb-4 px-4 py-2.5 rounded-xl bg-barber-card border border-barber-border flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+                <span id="cloud-sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="cloud-sync-text" class="text-gray-300 font-medium">Connessione al cloud multi-dispositivo in corso...</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="cloud-shop-id-badge" class="text-[11px] text-gray-500 font-mono"></span>
+                <button type="button" onclick="openCloudConfigModal()"
+                    class="px-2.5 py-1 rounded-lg bg-barber-dark hover:bg-gray-800 text-barber-gold border border-barber-gold/30 font-semibold text-[11px] transition flex items-center gap-1">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                    <span>Collega Cloud / Link Clienti</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra Impostazione Tariffe e KPI Giornalieri -->
+        <div class="bg-barber-card border border-barber-border rounded-2xl p-4 sm:p-5 mb-6 shadow-lg flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-4">
+                <!-- Prezzo Taglio fresco -->
+                <div class="flex items-center gap-2.5 bg-barber-dark/70 border border-barber-border rounded-xl px-3 py-2">
+                    <div>
+                        <span class="block text-[11px] font-bold text-white">Taglio fresco</span>
+                        <span class="block text-[10px] text-gray-400">Tariffa base</span>
+                    </div>
+                    <div class="relative w-20">
+                        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-barber-gold font-bold text-xs">€</span>
+                        <input type="number" id="owner-price-taglio-input" min="1" step="0.5" value="8"
+                            class="w-full bg-barber-card border border-barber-border rounded-lg pl-6 pr-1.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-barber-gold transition">
+                    </div>
+                </div>
+
+                <!-- Prezzo Taglio fresco + barba -->
+                <div class="flex items-center gap-2.5 bg-barber-dark/70 border border-barber-border rounded-xl px-3 py-2">
+                    <div>
+                        <span class="block text-[11px] font-bold text-white">Taglio fresco + barba</span>
+                        <span class="block text-[10px] text-gray-400">Tariffa completa</span>
+                    </div>
+                    <div class="relative w-20">
+                        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-barber-gold font-bold text-xs">€</span>
+                        <input type="number" id="owner-price-barba-input" min="1" step="0.5" value="10"
+                            class="w-full bg-barber-card border border-barber-border rounded-lg pl-6 pr-1.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-barber-gold transition">
+                    </div>
+                </div>
+
+                <button type="button" onclick="saveServicePrices()"
+                    class="px-4 py-2.5 bg-barber-gold hover:bg-barber-goldHover text-black font-semibold text-xs rounded-xl transition shadow-sm">
+                    Salva Prezzi
+                </button>
+
+                <!-- Cambio PIN Accesso Titolare -->
+                <div class="flex items-center gap-2 pl-0 sm:pl-3 sm:border-l border-barber-border">
+                    <div class="relative w-28">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5 text-barber-gold absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="owner-new-pin-input" maxlength="8" placeholder="Nuovo PIN"
+                            class="w-full bg-barber-dark border border-barber-border rounded-xl pl-8 pr-2 py-2 text-xs font-bold text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                    </div>
+                    <button type="button" onclick="saveOwnerPin()"
+                        class="px-3 py-2 bg-barber-dark hover:bg-gray-800 text-barber-gold border border-barber-gold/30 font-semibold text-xs rounded-xl transition">
+                        Cambia PIN
+                    </button>
+                </div>
+            </div>
+
+            <!-- Indicatori Sintetici del Giorno -->
+            <div class="flex flex-wrap items-center gap-3 sm:gap-5 border-t lg:border-t-0 pt-3 lg:pt-0 border-barber-border">
+                <div class="bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2">
+                    <span class="block text-[10px] text-gray-400 uppercase tracking-wider">Appuntamenti</span>
+                    <span id="stat-total" class="text-lg font-bold text-white">0</span>
+                </div>
+                <div class="bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2">
+                    <span class="block text-[10px] text-gray-400 uppercase tracking-wider">Completati</span>
+                    <span id="stat-completed" class="text-lg font-bold text-blue-400">0</span>
+                </div>
+                <div class="bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2">
+                    <span class="block text-[10px] text-gray-400 uppercase tracking-wider">Incasso Stimato</span>
+                    <span id="stat-revenue" class="text-lg font-bold text-barber-gold">€0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Colonna Sinistra: Inserimento Rapido Manuale (4 colonne) -->
+            <div class="lg:col-span-4">
+                <div class="bg-barber-card border border-barber-border rounded-2xl p-6 shadow-xl sticky top-24">
+                    <div class="flex items-center gap-2.5 mb-5 pb-4 border-b border-barber-border">
+                        <i data-lucide="calendar-plus" class="w-5 h-5 text-barber-gold"></i>
+                        <h2 class="text-lg font-semibold text-white">Nuova Prenotazione Manuale</h2>
+                    </div>
+
+                    <form id="owner-booking-form" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Nome Cliente *</label>
+                            <input type="text" id="owner-client-name" required placeholder="Es. Luca Rossi"
+                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Telefono / WhatsApp</label>
+                            <input type="tel" id="owner-client-phone" placeholder="Es. 333 1234567"
+                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Servizio *</label>
+                            <select id="owner-service-select"
+                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition">
+                                <option value="taglio">Taglio fresco (€8)</option>
+                                <option value="barba">Taglio fresco + barba (€10)</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-400 mb-1.5">Data *</label>
+                                <input type="date" id="owner-date" required
+                                    class="w-full bg-barber-dark border border-barber-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-400 mb-1.5">Ora *</label>
+                                <input type="time" id="owner-time" required value="10:00"
+                                    class="w-full bg-barber-dark border border-barber-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Note</label>
+                            <input type="text" id="owner-notes" placeholder="Dettagli taglio..."
+                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                        </div>
+
+                        <button type="submit"
+                            class="w-full bg-barber-gold hover:bg-barber-goldHover text-black font-semibold py-3 px-4 rounded-xl shadow-lg shadow-amber-500/10 transition flex items-center justify-center gap-2 mt-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Aggiungi in Agenda</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Colonna Destra: Gestione Disponibilità, Fasce Orarie & Agenda Giornaliera (8 colonne) -->
+            <div class="lg:col-span-8 space-y-6">
+                
+                <!-- Controlli Giorno, Ricerca & Filtri Stato -->
+                <div class="bg-barber-card border border-barber-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <button onclick="changeOwnerDate(-1)" class="p-2 rounded-xl bg-barber-dark hover:bg-gray-800 border border-barber-border text-gray-300 transition" title="Giorno precedente">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <input type="date" id="owner-filter-date"
+                                class="bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
+                            <button onclick="changeOwnerDate(1)" class="p-2 rounded-xl bg-barber-dark hover:bg-gray-800 border border-barber-border text-gray-300 transition" title="Giorno successivo">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="setOwnerToday()" class="px-3 py-2 rounded-xl bg-barber-dark hover:bg-gray-800 border border-barber-border text-xs font-medium text-barber-gold transition">
+                                Oggi
+                            </button>
+                        </div>
+
+                        <div class="relative flex-1 sm:max-w-xs">
+                            <i data-lucide="search" class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="owner-search" placeholder="Cerca cliente o telefono..."
+                                class="w-full bg-barber-dark border border-barber-border rounded-xl pl-9 pr-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                        </div>
+                    </div>
+
+                    <!-- Pillole Filtro Stato -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                        <button onclick="setStatusFilter('all')" data-filter="all" class="filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-gold text-black transition whitespace-nowrap">
+                            Tutti
+                        </button>
+                        <button onclick="setStatusFilter('pending')" data-filter="pending" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap">
+                            Da Approvare
+                        </button>
+                        <button onclick="setStatusFilter('confirmed')" data-filter="confirmed" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap">
+                            Confermati
+                        </button>
+                        <button onclick="setStatusFilter('completed')" data-filter="completed" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap">
+                            Completati
+                        </button>
+                        <button onclick="setStatusFilter('rejected')" data-filter="rejected" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap">
+                            Rifiutati / Annullati
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Gestione Fasce Orarie, Durate & Disponibilità -->
+                <div class="bg-barber-card border border-barber-border rounded-2xl p-4 sm:p-5 shadow-lg">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-barber-border">
+                        <div>
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i data-lucide="sliders" class="w-4 h-4 text-barber-gold"></i>
+                                <span>Gestione Fasce Orarie, Durate e Disponibilità</span>
+                                <span id="owner-weekday-badge" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-barber-gold/15 text-barber-gold border border-barber-gold/25">Giorno</span>
+                            </h3>
+                            <p class="text-xs text-gray-400 mt-0.5">Orario settimanale predefinito attivo (Lun 10-20, Mar-Ven 16-20, Sab 9-20, Dom chiuso). Modifica le fasce per questo giorno della settimana o chiudi una data specifica.</p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" onclick="addNewCustomSlot()"
+                                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-barber-gold/15 hover:bg-barber-gold/25 text-barber-gold border border-barber-gold/30 transition flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Nuova Fascia</span>
+                            </button>
+                            <button type="button" id="toggle-day-block-btn" onclick="toggleBlockEntireDay()"
+                                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 transition flex items-center gap-1.5">
+                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                <span>Chiudi Intero Giorno</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Griglia Gestione Singole Fasce Orarie -->
+                    <div id="owner-slots-manager" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
+                        <!-- Fasce orarie configurabili generate dinamicamente -->
+                    </div>
+                </div>
+
+                <!-- Lista Agenda Giornaliera -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 id="agenda-date-title" class="text-lg font-bold text-white">Agenda</h3>
+                        <span id="agenda-count-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-barber-gold/15 text-barber-gold border border-barber-gold/25">
+                            0 appuntamenti
+                        </span>
+                    </div>
+
+                    <div id="appointments-list" class="space-y-3">
+                        <!-- Card appuntamenti generate dinamicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modale Accesso Riservato Titolare (PIN) -->
+    <div id="owner-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-barber-gold/15 text-barber-gold flex items-center justify-center mx-auto mb-4 border border-barber-gold/30">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white text-center mb-1">Accesso Area Titolare</h3>
+            <p class="text-xs text-gray-400 text-center mb-5">Inserisci il PIN personale per gestire prenotazioni, orari e prezzi.</p>
+            <form id="owner-pin-form" class="space-y-4">
+                <div>
+                    <input type="password" id="owner-pin-input" inputmode="numeric" maxlength="8" required placeholder="Inserisci PIN (predefinito: 1234)"
+                        class="w-full bg-barber-dark border border-barber-border rounded-xl px-4 py-3 text-center text-lg tracking-widest font-bold text-white placeholder-gray-500 placeholder:text-xs placeholder:tracking-normal focus:outline-none focus:border-barber-gold transition">
+                </div>
+                <p id="owner-pin-error" class="hidden text-xs text-red-400 text-center font-medium">PIN errato. Riprova.</p>
+                <div class="flex items-center justify-end gap-3 pt-1">
+                    <button type="button" onclick="closeOwnerPinModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
+                        Annulla
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-barber-gold hover:bg-barber-goldHover text-black transition">
+                        Accedi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modale Modifica Orario e Durata Singolo Appuntamento -->
+    <div id="edit-booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-barber-gold/15 text-barber-gold flex items-center justify-center">
+                    <i data-lucide="edit-3" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-white">Modifica Appuntamento</h3>
+                    <p id="edit-booking-client-label" class="text-xs text-gray-400">Cliente</p>
+                </div>
+            </div>
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1.5">Orario Appuntamento</label>
+                    <input type="time" id="edit-booking-time"
+                        class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1.5">Durata (minuti)</label>
+                    <input type="number" id="edit-booking-duration" min="5" max="240" step="5"
+                        class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition">
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3">
+                <button type="button" onclick="closeEditBookingModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
+                    Annulla
+                </button>
+                <button type="button" onclick="saveEditedBooking()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-barber-gold hover:bg-barber-goldHover text-black transition">
+                    Salva Modifiche
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Conferma Eliminazione -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
+            <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mb-4">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">Elimina Prenotazione</h3>
+            <p class="text-sm text-gray-400 mb-6">Sei sicuro di voler eliminare definitivamente questo appuntamento dall'agenda? L'azione non è reversibile.</p>
+            <div class="flex items-center justify-end gap-3">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
+                    Annulla
+                </button>
+                <button id="confirm-delete-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition">
+                    Elimina
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Conferma Annullamento dal Cliente -->
+    <div id="client-cancel-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
+            <div class="w-12 h-12 rounded-full bg-amber-500/10 text-amber-400 flex items-center justify-center mb-4">
+                <i data-lucide="calendar-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">Annulla Appuntamento</h3>
+            <p class="text-sm text-gray-400 mb-6">Vuoi davvero annullare questa prenotazione? La fascia oraria tornerà immediatamente disponibile per altri clienti.</p>
+            <div class="flex items-center justify-end gap-3">
+                <button onclick="closeClientCancelModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
+                    Mantieni
+                </button>
+                <button id="confirm-client-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition">
+                    Sì, Annulla
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Configurazione Database Cloud Esterno (Firebase) -->
+    <div id="cloud-config-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-barber-border">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-barber-gold/15 text-barber-gold flex items-center justify-center">
+                        <i data-lucide="cloud-cog" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Sincronizzazione Cloud Esterna</h3>
+                        <p class="text-[11px] text-gray-400">Collega Firebase per usare l'app su qualsiasi dispositivo</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCloudConfigModal()" class="text-gray-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs text-gray-300">
+                <div class="bg-barber-dark border border-barber-border rounded-xl p-3.5 space-y-1.5">
+                    <p class="font-semibold text-barber-gold">Come collegarlo in 2 minuti (Gratis):</p>
+                    <ol class="list-decimal list-inside space-y-1 text-gray-400">
+                        <li>Vai su <span class="text-white font-medium">console.firebase.google.com</span> e crea un progetto gratuito.</li>
+                        <li>Attiva <span class="text-white font-medium">Authentication &rarr; Accesso anonimo</span> e <span class="text-white font-medium">Firestore Database</span> (modalità test).</li>
+                        <li>Nelle impostazioni progetto aggiungi un'app Web e incolla qui sotto l'oggetto <code class="text-barber-gold">firebaseConfig</code>.</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Configurazione Firebase (JSON o snippet JS):</label>
+                    <textarea id="custom-firebase-config-input" rows="5"
+                        placeholder='{"apiKey": "AIzaSy...", "authDomain": "...", "projectId": "...", "appId": "..."}'
+                        class="w-full bg-barber-dark border border-barber-border rounded-xl p-3 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-barber-gold transition"></textarea>
+                </div>
+
+                <div id="shareable-cloud-link-box" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 space-y-2">
+                    <p class="font-semibold text-emerald-400">Link Diretto Condivisibile (per tutti i dispositivi):</p>
+                    <p class="text-[11px] text-gray-300">Invia questo link ai clienti o aprilo sul tuo telefono: collega automaticamente il database senza dover reinserire nulla.</p>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="shareable-cloud-link-input" readonly
+                            class="flex-1 bg-barber-dark border border-barber-border rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-gray-200">
+                        <button type="button" onclick="copyShareableCloudLink()"
+                            class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-xs shrink-0">
+                            Copia Link
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-6 pt-4 border-t border-barber-border">
+                <button type="button" onclick="clearCustomFirebaseConfig()"
+                    class="px-3 py-2 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/10 transition">
+                    Rimuovi Configurazione
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeCloudConfigModal()"
+                        class="px-4 py-2 rounded-xl text-xs font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
+                        Chiudi
+                    </button>
+                    <button type="button" onclick="saveCustomFirebaseConfig()"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-barber-gold hover:bg-barber-goldHover text-black transition">
+                        Salva e Connetti
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-barber-card border border-barber-gold/40 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm">
+        <i data-lucide="bell-ring" class="w-5 h-5 text-barber-gold shrink-0"></i>
+        <span id="toast-message" class="text-sm font-medium">Notifica</span>
+    </div>
+
+    <!-- Script Principale (Firebase + Logica Applicativa) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configurazione servizi & fasce orarie personalizzabili
+        const SERVICES_CATALOG = {
+            taglio: { key: 'taglio', name: 'Taglio fresco', defaultPrice: 8 },
+            barba: { key: 'barba', name: 'Taglio fresco + barba', defaultPrice: 10 }
+        };
+        const REMINDER_MINUTES_BEFORE = 30;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ame-barber-shop-shared';
+
+        let servicePrices = {
+            taglio: 8,
+            barba: 10
+        };
+        let selectedClientServiceKey = 'taglio';
+        let currentServiceDuration = 45;
+        let ownerPin = '1234';
+        let isOwnerAuthenticated = false;
+        let logoClickCount = 0;
+        let logoClickTimer = null;
+
+        let bookings = [];
+        let blockedDates = [];
+        let blockedSlots = {};
+        let clientBookingIds = [];
+        let clientKnownPhone = '';
+        let previousStatuses = {};
+        let sentReminders = {};
+        let currentStatusFilter = 'all';
+        let bookingToDeleteId = null;
+        let bookingToEditId = null;
+        let clientBookingToCancelId = null;
+
+        let db = null;
+        let currentUser = null;
+        let bookingsColRef = null;
+        let settingsDocRef = null;
+        let availabilityDocRef = null;
+        let toastTimeout = null;
+        let isCloudConnected = false;
+
+        const WEEKDAY_NAMES = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+
+        // Orari settimanali predefiniti:
+        // Lun: 10-20, Mar-Ven: 16-20, Sab: 09-20 (ultimo slot 19:30), Dom: Chiuso
+        function generateDefaultWeeklySchedule() {
+            const buildRange = (startHour, endHour) => {
+                const slots = [];
+                let mins = startHour * 60;
+                const endMins = endHour * 60;
+                while (mins <= endMins - 30) {
+                    const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+                    const mm = String(mins % 60).padStart(2, '0');
+                    slots.push({ time: `${hh}:${mm}`, duration: 45 });
+                    mins += 45;
+                }
+                return slots;
+            };
+            return {
+                0: [],
+                1: buildRange(10, 20),
+                2: buildRange(16, 20),
+                3: buildRange(16, 20),
+                4: buildRange(16, 20),
+                5: buildRange(16, 20),
+                6: buildRange(9, 20)
+            };
+        }
+
+        let weeklyTimeSlots = generateDefaultWeeklySchedule();
+
+        // =====================================================================
+        // FUNZIONI DI UTILITÀ
+        // =====================================================================
+        function getTodayString() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getDayOfWeekFromDateStr(dateStr) {
+            if (!dateStr) return new Date().getDay();
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d).getDay();
+        }
+
+        function getSlotsForDate(dateStr) {
+            const dow = getDayOfWeekFromDateStr(dateStr);
+            const list = weeklyTimeSlots[dow];
+            return Array.isArray(list) ? list : [];
+        }
+
+        function timeToMinutes(timeStr) {
+            if (!timeStr) return 0;
+            const [h, m] = timeStr.split(':').map(Number);
+            return (h * 60) + (m || 0);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+            msgEl.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        // =====================================================================
+        // SICUREZZA ACCESSO AREA TITOLARE (PIN)
+        // =====================================================================
+        window.handleLogoSecretClick = function() {
+            logoClickCount++;
+            if (logoClickTimer) clearTimeout(logoClickTimer);
+            logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 800);
+            if (logoClickCount >= 2) {
+                logoClickCount = 0;
+                if (isOwnerAuthenticated) {
+                    switchMode('owner');
+                } else {
+                    openOwnerPinModal();
+                }
+            }
+        };
+
+        window.openOwnerPinModal = function() {
+            const modal = document.getElementById('owner-pin-modal');
+            const input = document.getElementById('owner-pin-input');
+            const err = document.getElementById('owner-pin-error');
+            if (input) input.value = '';
+            if (err) err.classList.add('hidden');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => input && input.focus(), 50);
+            }
+        };
+
+        window.closeOwnerPinModal = function() {
+            const modal = document.getElementById('owner-pin-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        function unlockOwnerUI(switchToOwnerView = true) {
+            isOwnerAuthenticated = true;
+            sessionStorage.setItem('ame_barber_owner_auth', '1');
+            const lockBtn = document.getElementById('btn-owner-lock');
+            const navControls = document.getElementById('owner-nav-controls');
+            if (lockBtn) lockBtn.classList.add('hidden');
+            if (navControls) {
+                navControls.classList.remove('hidden');
+                navControls.classList.add('flex');
+            }
+            if (switchToOwnerView) {
+                switchMode('owner');
+            }
+        }
+
+        window.logoutOwner = function() {
+            isOwnerAuthenticated = false;
+            sessionStorage.removeItem('ame_barber_owner_auth');
+            const lockBtn = document.getElementById('btn-owner-lock');
+            const navControls = document.getElementById('owner-nav-controls');
+            if (lockBtn) lockBtn.classList.remove('hidden');
+            if (navControls) {
+                navControls.classList.add('hidden');
+                navControls.classList.remove('flex');
+            }
+            switchMode('client');
+            showToast('Area Titolare bloccata.');
+        };
+
+        document.getElementById('owner-pin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const entered = document.getElementById('owner-pin-input').value.trim();
+            if (entered === ownerPin) {
+                closeOwnerPinModal();
+                unlockOwnerUI(true);
+                showToast('Accesso Area Titolare effettuato.');
+            } else {
+                document.getElementById('owner-pin-error').classList.remove('hidden');
+            }
+        });
+
+        window.saveOwnerPin = async function() {
+            const newPinInput = document.getElementById('owner-new-pin-input');
+            const newPin = newPinInput ? newPinInput.value.trim() : '';
+            if (newPin.length < 4) {
+                showToast('Il nuovo PIN deve avere almeno 4 caratteri.');
+                return;
+            }
+            ownerPin = newPin;
+            newPinInput.value = '';
+            await saveSettingsToCloud();
+            showToast('Nuovo PIN titolare salvato!');
+        };
+
+        // =====================================================================
+        // NAVIGAZIONE TRA VISTA CLIENTI E AREA TITOLARE
+        // =====================================================================
+        window.switchMode = function(mode) {
+            if (mode === 'owner' && !isOwnerAuthenticated) {
+                openOwnerPinModal();
+                return;
+            }
+            const clientView = document.getElementById('client-view');
+            const ownerView = document.getElementById('owner-view');
+            const btnClient = document.getElementById('btn-mode-client');
+            const btnOwner = document.getElementById('btn-mode-owner');
+
+            if (mode === 'owner') {
+                clientView.classList.add('hidden');
+                ownerView.classList.remove('hidden');
+                btnOwner.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow';
+                btnClient.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white';
+                renderOwnerDashboard();
+            } else {
+                ownerView.classList.add('hidden');
+                clientView.classList.remove('hidden');
+                btnClient.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow';
+                btnOwner.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white';
+                renderClientTimeSlots();
+                renderClientMyBookings();
+            }
+            lucide.createIcons();
+        };
+
+        // =====================================================================
+        // NOTIFICHE PUSH & PROMEMORIA APPUNTAMENTO
+        // =====================================================================
+        function updatePushBannerUI() {
+            const banner = document.getElementById('push-permission-banner');
+            const btn = document.getElementById('enable-push-btn');
+            const statusText = document.getElementById('push-status-text');
+            if (!banner || !btn || !statusText) return;
+
+            if (!('Notification' in window)) {
+                statusText.textContent = 'Notifiche in-app attive per aggiornamenti su conferma o rifiuto.';
+                btn.classList.add('hidden');
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                statusText.textContent = 'Notifiche Push attive! Riceverai subito avvisi su conferma, rifiuto e promemoria 30 min prima.';
+                btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Attive</span>`;
+                btn.className = 'px-3.5 py-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold rounded-xl shrink-0 flex items-center gap-1.5 cursor-default';
+                btn.disabled = true;
+            } else if (Notification.permission === 'denied') {
+                statusText.textContent = 'Notifiche browser bloccate dalle impostazioni: vedrai comunque gli avvisi qui nell’app.';
+                btn.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        window.requestPushPermission = async function() {
+            if (!('Notification' in window)) {
+                showToast('Notifiche in-app attive!');
+                return;
+            }
+            try {
+                const perm = await Notification.requestPermission();
+                updatePushBannerUI();
+                if (perm === 'granted') {
+                    sendPushNotification('Ame Barber Shop', 'Notifiche attivate! Ti avviseremo appena il barbiere risponde.');
+                    showToast('Notifiche Push attivate!');
+                }
+            } catch (e) {
+                console.warn('Permesso notifiche non disponibile:', e);
+            }
+        };
+
+        function sendPushNotification(title, body) {
+            showToast(`${title}: ${body}`);
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(title, { body });
+                } catch (err) {
+                    console.warn('Errore invio Notification:', err);
+                }
+            }
+        }
+
+        function processBookingNotificationsAndReminders() {
+            const activePhone = normalizePhone(clientKnownPhone);
+            bookings.forEach(b => {
+                const isMine = clientBookingIds.includes(b.id) || (activePhone && normalizePhone(b.clientPhone).endsWith(activePhone));
+                if (!isMine) return;
+
+                const prevStatus = previousStatuses[b.id];
+                if (prevStatus && prevStatus !== b.status) {
+                    if (b.status === 'confirmed') {
+                        sendPushNotification(
+                            'Prenotazione Confermata! ✂️',
+                            `Il tuo appuntamento per ${b.service} del ${b.date} alle ${b.time} è stato approvato da Ame Barber Shop.`
+                        );
+                    } else if (b.status === 'rejected') {
+                        sendPushNotification(
+                            'Prenotazione Rifiutata',
+                            `La richiesta del ${b.date} alle ${b.time} non è stata accettata. Scegli un altro orario in app.`
+                        );
+                    }
+                }
+                previousStatuses[b.id] = b.status;
+            });
+            checkUpcomingAppointmentReminders();
+        }
+
+        function checkUpcomingAppointmentReminders() {
+            const now = new Date();
+            const activePhone = normalizePhone(clientKnownPhone);
+            bookings.forEach(b => {
+                const isMine = clientBookingIds.includes(b.id) || (activePhone && normalizePhone(b.clientPhone).endsWith(activePhone));
+                if (!isMine || b.status !== 'confirmed' || sentReminders[b.id]) return;
+
+                const [y, m, d] = b.date.split('-').map(Number);
+                const [hh, mm] = b.time.split(':').map(Number);
+                const apptDate = new Date(y, m - 1, d, hh, mm, 0);
+                const diffMinutes = (apptDate.getTime() - now.getTime()) / 60000;
+
+                if (diffMinutes > 0 && diffMinutes <= REMINDER_MINUTES_BEFORE) {
+                    sentReminders[b.id] = true;
+                    sendPushNotification(
+                        'Promemoria Appuntamento ⏰',
+                        `Tra ${Math.ceil(diffMinutes)} minuti hai il tuo appuntamento (${b.service}) alle ${b.time} da Ame Barber Shop!`
+                    );
+                }
+            });
+        }
+
+        // =====================================================================
+        // SEZIONE "LE TUE PRENOTAZIONI" & ANNULLAMENTO CLIENTE
+        // =====================================================================
+        function normalizePhone(phoneStr) {
+            return String(phoneStr || '').replace(/\D+/g, '');
+        }
+
+        function renderClientMyBookings() {
+            const section = document.getElementById('client-my-bookings-section');
+            const list = document.getElementById('client-my-bookings-list');
+            const badge = document.getElementById('client-bookings-badge');
+            const lookupInput = document.getElementById('client-lookup-phone');
+            if (!section || !list || !badge) return;
+
+            const typedPhone = normalizePhone(lookupInput ? lookupInput.value : '');
+            const activePhoneFilter = typedPhone.length >= 6 ? typedPhone : normalizePhone(clientKnownPhone);
+
+            const myBookings = bookings
+                .filter(b => {
+                    if (clientBookingIds.includes(b.id)) return true;
+                    if (activePhoneFilter && normalizePhone(b.clientPhone).endsWith(activePhoneFilter)) return true;
+                    return false;
+                })
+                .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+
+            const activeCount = myBookings.filter(b => b.status === 'pending' || b.status === 'confirmed').length;
+            badge.textContent = `${activeCount} ${activeCount === 1 ? 'attiva' : 'attive'}`;
+
+            if (myBookings.length === 0) {
+                list.innerHTML = `
+                    <div class="bg-barber-dark/70 border border-barber-border rounded-xl p-4 text-center">
+                        <p class="text-xs text-gray-400">Nessuna prenotazione trovata. Se hai prenotato da un altro telefono, inserisci il tuo numero qui sopra per vederne lo stato.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = myBookings.map(b => {
+                const statusBadge = b.status === 'confirmed'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Confermata</span>`
+                    : b.status === 'completed'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30">Completata</span>`
+                    : b.status === 'rejected'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30">Rifiutata</span>`
+                    : b.status === 'cancelled'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-700/60 text-gray-400 border border-gray-600">Annullata</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">In attesa di conferma</span>`;
+
+                const canCancel = b.status === 'pending' || b.status === 'confirmed';
+
+                return `
+                    <div class="bg-barber-dark border border-barber-border rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm font-bold text-white">${b.service}</span>
+                                <span class="text-xs font-semibold text-barber-gold">€${b.price}</span>
+                                ${statusBadge}
+                            </div>
+                            <p class="text-xs text-gray-400 mt-1">
+                                <span class="text-gray-200 font-medium">${b.date}</span> alle <span class="text-barber-gold font-semibold">${b.time}</span> (${b.duration || 45} min) • ${b.clientName}
+                            </p>
+                        </div>
+                        ${canCancel ? `
+                            <button type="button" onclick="openClientCancelModal('${b.id}')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 transition self-start sm:self-center shrink-0">
+                                Annulla Prenotazione
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        window.openClientCancelModal = function(id) {
+            clientBookingToCancelId = id;
+            const modal = document.getElementById('client-cancel-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        };
+
+        window.closeClientCancelModal = function() {
+            clientBookingToCancelId = null;
+            const modal = document.getElementById('client-cancel-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        document.getElementById('confirm-client-cancel-btn').addEventListener('click', async () => {
+            if (!clientBookingToCancelId) return;
+            const id = clientBookingToCancelId;
+            closeClientCancelModal();
+            await window.updateBookingStatus(id, 'cancelled', true);
+        });
+
+        // =====================================================================
+        // GESTIONE SERVIZI & PREZZI
+        // =====================================================================
+        window.selectClientService = function(serviceKey) {
+            selectedClientServiceKey = serviceKey === 'barba' ? 'barba' : 'taglio';
+            const cardTaglio = document.getElementById('service-card-taglio');
+            const cardBarba = document.getElementById('service-card-barba');
+            const priceTaglioEl = document.getElementById('client-price-taglio-display');
+            const priceBarbaEl = document.getElementById('client-price-barba-display');
+
+            if (cardTaglio && cardBarba) {
+                if (selectedClientServiceKey === 'taglio') {
+                    cardTaglio.className = 'text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-amber-500/10';
+                    cardBarba.className = 'text-left bg-barber-dark border border-barber-border hover:border-barber-gold/50 rounded-xl p-4 flex items-center justify-between transition';
+                    if (priceTaglioEl) priceTaglioEl.className = 'text-xl sm:text-2xl font-bold text-barber-gold';
+                    if (priceBarbaEl) priceBarbaEl.className = 'text-xl sm:text-2xl font-bold text-white';
+                } else {
+                    cardBarba.className = 'text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-amber-500/10';
+                    cardTaglio.className = 'text-left bg-barber-dark border border-barber-border hover:border-barber-gold/50 rounded-xl p-4 flex items-center justify-between transition';
+                    if (priceBarbaEl) priceBarbaEl.className = 'text-xl sm:text-2xl font-bold text-barber-gold';
+                    if (priceTaglioEl) priceTaglioEl.className = 'text-xl sm:text-2xl font-bold text-white';
+                }
+            }
+        };
+
+        function updateServicePriceUI() {
+            const pTaglio = Number(servicePrices.taglio) || 8;
+            const pBarba = Number(servicePrices.barba) || 10;
+
+            const clientTaglioDisp = document.getElementById('client-price-taglio-display');
+            const clientBarbaDisp = document.getElementById('client-price-barba-display');
+            const ownerTaglioIn = document.getElementById('owner-price-taglio-input');
+            const ownerBarbaIn = document.getElementById('owner-price-barba-input');
+            const ownerSelect = document.getElementById('owner-service-select');
+
+            if (clientTaglioDisp) clientTaglioDisp.textContent = `€${pTaglio}`;
+            if (clientBarbaDisp) clientBarbaDisp.textContent = `€${pBarba}`;
+            if (ownerTaglioIn && document.activeElement !== ownerTaglioIn) ownerTaglioIn.value = pTaglio;
+            if (ownerBarbaIn && document.activeElement !== ownerBarbaIn) ownerBarbaIn.value = pBarba;
+            if (ownerSelect) {
+                ownerSelect.options[0].textContent = `Taglio fresco (€${pTaglio})`;
+                ownerSelect.options[1].textContent = `Taglio fresco + barba (€${pBarba})`;
+            }
+        }
+
+        window.saveServicePrices = async function() {
+            const tVal = parseFloat(document.getElementById('owner-price-taglio-input').value);
+            const bVal = parseFloat(document.getElementById('owner-price-barba-input').value);
+            if (isNaN(tVal) || tVal <= 0 || isNaN(bVal) || bVal <= 0) {
+                showToast('Inserisci prezzi validi maggiori di 0.');
+                return;
+            }
+            servicePrices.taglio = tVal;
+            servicePrices.barba = bVal;
+            await saveSettingsToCloud();
+            showToast('Tariffe aggiornate e sincronizzate!');
+        };
+
+        async function saveSettingsToCloud() {
+            Object.keys(weeklyTimeSlots).forEach(dow => {
+                if (Array.isArray(weeklyTimeSlots[dow])) {
+                    weeklyTimeSlots[dow].sort((a, b) => a.time.localeCompare(b.time));
+                }
+            });
+
+            if (db && currentUser && settingsDocRef) {
+                try {
+                    await setDoc(settingsDocRef, {
+                        price: servicePrices.taglio,
+                        prices: servicePrices,
+                        weeklyTimeSlots: weeklyTimeSlots,
+                        ownerPin: ownerPin,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } catch (err) {
+                    console.error("Errore salvataggio impostazioni:", err);
+                    showToast("Errore sincronizzazione impostazioni sul cloud.");
+                }
+            }
+            updateServicePriceUI();
+            renderClientTimeSlots();
+            renderOwnerDashboard();
+        }
+
+        // =====================================================================
+        // GESTIONE FASCE ORARIE & DISPONIBILITÀ (CLIENTE E TITOLARE)
+        // =====================================================================
+        function isSlotOccupied(dateStr, slotTime, slotDuration) {
+            const slotStart = timeToMinutes(slotTime);
+            const slotEnd = slotStart + (slotDuration || 45);
+            return bookings.some(b => {
+                if (b.date !== dateStr) return false;
+                if (b.status === 'rejected' || b.status === 'cancelled') return false;
+                const bStart = timeToMinutes(b.time);
+                const bEnd = bStart + (Number(b.duration) || 45);
+                return slotStart < bEnd && slotEnd > bStart;
+            });
+        }
+
+        function renderClientTimeSlots() {
+            const dateInput = document.getElementById('client-date');
+            const grid = document.getElementById('client-slots-grid');
+            const selectedInput = document.getElementById('client-selected-time');
+            const durationLabel = document.getElementById('client-service-duration-label');
+            if (!dateInput || !grid || !selectedInput) return;
+
+            const dateStr = dateInput.value || getTodayString();
+            const currentSelected = selectedInput.value;
+
+            if (blockedDates.includes(dateStr)) {
+                selectedInput.value = '';
+                grid.innerHTML = `<div class="col-span-3 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs text-center">Chiuso in questa data. Seleziona un altro giorno.</div>`;
+                return;
+            }
+
+            const slots = getSlotsForDate(dateStr);
+            const dayBlockedSlots = Array.isArray(blockedSlots[dateStr]) ? blockedSlots[dateStr] : [];
+            const visibleSlots = slots.filter(s => !dayBlockedSlots.includes(s.time));
+
+            if (visibleSlots.length === 0) {
+                selectedInput.value = '';
+                grid.innerHTML = `<div class="col-span-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs text-center">Nessuna fascia disponibile in questo giorno (Chiuso).</div>`;
+                return;
+            }
+
+            const now = new Date();
+            const todayStr = getTodayString();
+            const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+            grid.innerHTML = visibleSlots.map(slot => {
+                const occupied = isSlotOccupied(dateStr, slot.time, slot.duration);
+                const isPastToday = (dateStr === todayStr) && (timeToMinutes(slot.time) <= nowMinutes);
+                const disabled = occupied || isPastToday;
+                const isSelected = !disabled && currentSelected === slot.time;
+
+                if (disabled && currentSelected === slot.time) {
+                    selectedInput.value = '';
+                }
+
+                const btnClass = disabled
+                    ? 'bg-barber-dark/40 border border-barber-border/50 text-gray-600 cursor-not-allowed line-through'
+                    : isSelected
+                    ? 'bg-barber-gold text-black font-bold border border-barber-gold shadow'
+                    : 'bg-barber-dark hover:border-barber-gold/60 border border-barber-border text-gray-200 font-medium';
+
+                return `
+                    <button type="button" ${disabled ? 'disabled' : `onclick="selectClientTime('${slot.time}', ${slot.duration})"`}
+                        class="py-2 px-2 rounded-xl text-xs transition ${btnClass}">
+                        ${slot.time}
+                    </button>
+                `;
+            }).join('');
+
+            if (durationLabel && visibleSlots[0]) {
+                durationLabel.textContent = `Durata: ${visibleSlots[0].duration} minuti • Consulenza e styling inclusi`;
+            }
+        }
+
+        window.selectClientTime = function(timeStr, durationMin) {
+            const selectedInput = document.getElementById('client-selected-time');
+            const durationLabel = document.getElementById('client-service-duration-label');
+            const errorBox = document.getElementById('client-error-box');
+            if (selectedInput) selectedInput.value = timeStr;
+            if (durationLabel && durationMin) {
+                durationLabel.textContent = `Durata: ${durationMin} minuti • Consulenza e styling inclusi`;
+            }
+            if (errorBox) errorBox.classList.add('hidden');
+            renderClientTimeSlots();
+        };
+
+        window.resetClientBookingView = function() {
+            document.getElementById('client-booking-form').reset();
+            document.getElementById('client-selected-time').value = '';
+            document.getElementById('client-date').value = getTodayString();
+            selectClientService('taglio');
+            document.getElementById('client-success-card').classList.add('hidden');
+            document.getElementById('client-booking-card').classList.remove('hidden');
+            renderClientTimeSlots();
+        };
+
+        async function saveAvailabilitySettings() {
+            if (db && currentUser && availabilityDocRef) {
+                try {
+                    await setDoc(availabilityDocRef, {
+                        blockedDates,
+                        blockedSlots,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } catch (err) {
+                    console.error("Errore salvataggio disponibilità:", err);
+                    showToast("Errore sincronizzazione disponibilità sul cloud.");
+                }
+            }
+            renderClientTimeSlots();
+            renderOwnerDashboard();
+        }
+
+        window.toggleBlockEntireDay = async function() {
+            const dateStr = document.getElementById('owner-filter-date').value || getTodayString();
+            if (blockedDates.includes(dateStr)) {
+                blockedDates = blockedDates.filter(d => d !== dateStr);
+                showToast(`Giorno ${dateStr} riaperto ai clienti.`);
+            } else {
+                blockedDates.push(dateStr);
+                showToast(`Giorno ${dateStr} chiuso ai clienti.`);
+            }
+            await saveAvailabilitySettings();
+        };
+
+        window.toggleBlockSingleSlot = async function(timeStr) {
+            const dateStr = document.getElementById('owner-filter-date').value || getTodayString();
+            if (!Array.isArray(blockedSlots[dateStr])) blockedSlots[dateStr] = [];
+            if (blockedSlots[dateStr].includes(timeStr)) {
+                blockedSlots[dateStr] = blockedSlots[dateStr].filter(t => t !== timeStr);
+                showToast(`Fascia ${timeStr} riattivata per il ${dateStr}.`);
+            } else {
+                blockedSlots[dateStr].push(timeStr);
+                showToast(`Fascia ${timeStr} nascosta per il ${dateStr}.`);
+            }
+            await saveAvailabilitySettings();
+        };
+
+        window.addNewCustomSlot = async function() {
+            const dateStr = document.getElementById('owner-filter-date').value || getTodayString();
+            const dow = getDayOfWeekFromDateStr(dateStr);
+            if (!Array.isArray(weeklyTimeSlots[dow])) weeklyTimeSlots[dow] = [];
+            const existing = weeklyTimeSlots[dow];
+            let nextMins = 10 * 60;
+            if (existing.length > 0) {
+                const last = existing[existing.length - 1];
+                nextMins = timeToMinutes(last.time) + (Number(last.duration) || 45);
+            }
+            if (nextMins >= 24 * 60) nextMins = 23 * 60;
+            const hh = String(Math.floor(nextMins / 60)).padStart(2, '0');
+            const mm = String(nextMins % 60).padStart(2, '0');
+            weeklyTimeSlots[dow].push({ time: `${hh}:${mm}`, duration: 45 });
+            await saveSettingsToCloud();
+            showToast(`Nuova fascia ${hh}:${mm} aggiunta per ${WEEKDAY_NAMES[dow]}.`);
+        };
+
+        window.updateSingleSlotConfig = async function(index, field, value) {
+            const dateStr = document.getElementById('owner-filter-date').value || getTodayString();
+            const dow = getDayOfWeekFromDateStr(dateStr);
+            if (!Array.isArray(weeklyTimeSlots[dow]) || !weeklyTimeSlots[dow][index]) return;
+            if (field === 'time' && value) {
+                weeklyTimeSlots[dow][index].time = value;
+            } else if (field === 'duration') {
+                const dur = parseInt(value, 10);
+                if (dur >= 5 && dur <= 240) {
+                    weeklyTimeSlots[dow][index].duration = dur;
+                }
+            }
+            await saveSettingsToCloud();
+            showToast('Fascia oraria aggiornata!');
+        };
+
+        window.deleteSingleSlotConfig = async function(index) {
+            const dateStr = document.getElementById('owner-filter-date').value || getTodayString();
+            const dow = getDayOfWeekFromDateStr(dateStr);
+            if (!Array.isArray(weeklyTimeSlots[dow])) return;
+            weeklyTimeSlots[dow].splice(index, 1);
+            await saveSettingsToCloud();
+            showToast('Fascia oraria rimossa.');
+        };
+
+        // =====================================================================
+        // RENDERING & CONTROLLI AREA TITOLARE
+        // =====================================================================
+        window.changeOwnerDate = function(delta) {
+            const input = document.getElementById('owner-filter-date');
+            const [y, m, d] = (input.value || getTodayString()).split('-').map(Number);
+            const dt = new Date(y, m - 1, d + delta);
+            const ny = dt.getFullYear();
+            const nm = String(dt.getMonth() + 1).padStart(2, '0');
+            const nd = String(dt.getDate()).padStart(2, '0');
+            input.value = `${ny}-${nm}-${nd}`;
+            renderOwnerDashboard();
+        };
+
+        window.setOwnerToday = function() {
+            document.getElementById('owner-filter-date').value = getTodayString();
+            renderOwnerDashboard();
+        };
+
+        window.setStatusFilter = function(filter) {
+            currentStatusFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-gold text-black transition whitespace-nowrap';
+                } else {
+                    btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap';
+                }
+            });
+            renderOwnerDashboard();
+        };
+
+        function renderOwnerDashboard() {
+            const dateInput = document.getElementById('owner-filter-date');
+            if (!dateInput) return;
+            const selectedDate = dateInput.value || getTodayString();
+            const dow = getDayOfWeekFromDateStr(selectedDate);
+            const searchVal = (document.getElementById('owner-search')?.value || '').trim().toLowerCase();
+
+            // Aggiorna badge giorno settimana & pulsante chiusura giornata
+            const weekdayBadge = document.getElementById('owner-weekday-badge');
+            if (weekdayBadge) weekdayBadge.textContent = WEEKDAY_NAMES[dow];
+
+            const blockDayBtn = document.getElementById('toggle-day-block-btn');
+            const isDayBlocked = blockedDates.includes(selectedDate);
+            if (blockDayBtn) {
+                if (isDayBlocked) {
+                    blockDayBtn.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5"></i><span>Riapri Intero Giorno</span>`;
+                    blockDayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition flex items-center gap-1.5';
+                } else {
+                    blockDayBtn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5"></i><span>Chiudi Intero Giorno</span>`;
+                    blockDayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 transition flex items-center gap-1.5';
+                }
+            }
+
+            // Render griglia singole fasce orarie
+            const slotsManager = document.getElementById('owner-slots-manager');
+            const daySlots = getSlotsForDate(selectedDate);
+            const dayBlockedSlots = Array.isArray(blockedSlots[selectedDate]) ? blockedSlots[selectedDate] : [];
+
+            if (slotsManager) {
+                if (daySlots.length === 0) {
+                    slotsManager.innerHTML = `<div class="col-span-full text-xs text-gray-400 bg-barber-dark/70 border border-barber-border rounded-xl p-4 text-center">Nessuna fascia configurata per ${WEEKDAY_NAMES[dow]} (Giorno di chiusura). Clicca su "Nuova Fascia" per aprirlo.</div>`;
+                } else {
+                    slotsManager.innerHTML = daySlots.map((slot, idx) => {
+                        const isHiddenForDate = dayBlockedSlots.includes(slot.time);
+                        return `
+                            <div class="bg-barber-dark border ${isHiddenForDate ? 'border-red-500/40 opacity-60' : 'border-barber-border'} rounded-xl p-2.5 flex items-center justify-between gap-1.5">
+                                <input type="time" value="${slot.time}" onchange="updateSingleSlotConfig(${idx}, 'time', this.value)"
+                                    class="bg-barber-card border border-barber-border rounded-lg px-2 py-1 text-xs font-semibold text-white w-24 [color-scheme:dark]">
+                                <div class="flex items-center gap-1">
+                                    <input type="number" min="5" max="240" step="5" value="${slot.duration}" onchange="updateSingleSlotConfig(${idx}, 'duration', this.value)"
+                                        class="bg-barber-card border border-barber-border rounded-lg px-1.5 py-1 text-xs text-barber-gold font-bold w-14 text-center">
+                                    <span class="text-[10px] text-gray-500">m</span>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="toggleBlockSingleSlot('${slot.time}')" title="${isHiddenForDate ? 'Mostra fascia per questa data' : 'Nascondi fascia solo per questa data'}"
+                                        class="p-1.5 rounded-lg ${isHiddenForDate ? 'bg-red-500/20 text-red-400' : 'bg-barber-card text-gray-400 hover:text-white'} transition">
+                                        <i data-lucide="${isHiddenForDate ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteSingleSlotConfig(${idx})" title="Elimina fascia definitivamente"
+                                        class="p-1.5 rounded-lg bg-barber-card text-gray-500 hover:text-red-400 transition">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // Calcolo statistiche & lista appuntamenti
+            const dayBookings = bookings
+                .filter(b => b.date === selectedDate)
+                .sort((a, b) => a.time.localeCompare(b.time));
+
+            const validBookings = dayBookings.filter(b => b.status !== 'rejected' && b.status !== 'cancelled');
+            const completedBookings = dayBookings.filter(b => b.status === 'completed');
+            const estimatedRevenue = validBookings.reduce((sum, b) => sum + (Number(b.price) || 0), 0);
+
+            document.getElementById('stat-total').textContent = validBookings.length;
+            document.getElementById('stat-completed').textContent = completedBookings.length;
+            document.getElementById('stat-revenue').textContent = `€${estimatedRevenue}`;
+
+            const filtered = dayBookings.filter(b => {
+                if (currentStatusFilter === 'rejected') {
+                    if (b.status !== 'rejected' && b.status !== 'cancelled') return false;
+                } else if (currentStatusFilter !== 'all' && b.status !== currentStatusFilter) {
+                    return false;
+                }
+                if (searchVal) {
+                    const matchName = (b.clientName || '').toLowerCase().includes(searchVal);
+                    const matchPhone = (b.clientPhone || '').toLowerCase().includes(searchVal);
+                    if (!matchName && !matchPhone) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('agenda-date-title').textContent = `Agenda del ${selectedDate} (${WEEKDAY_NAMES[dow]})`;
+            document.getElementById('agenda-count-badge').textContent = `${filtered.length} ${filtered.length === 1 ? 'appuntamento' : 'appuntamenti'}`;
+
+            const listEl = document.getElementById('appointments-list');
+            if (!listEl) return;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-barber-card border border-barber-border rounded-2xl p-8 text-center">
+                        <i data-lucide="calendar-off" class="w-10 h-10 text-gray-600 mx-auto mb-3"></i>
+                        <p class="text-sm font-medium text-gray-300">Nessun appuntamento in elenco per questa selezione</p>
+                        <p class="text-xs text-gray-500 mt-1">Le nuove prenotazioni dei clienti appariranno qui in tempo reale.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(b => {
+                const statusBadge = b.status === 'confirmed'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Confermato</span>`
+                    : b.status === 'completed'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30">Completato</span>`
+                    : b.status === 'rejected'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30">Rifiutato</span>`
+                    : b.status === 'cancelled'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-700/60 text-gray-400 border border-gray-600">Annullato dal cliente</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse">In attesa di approvazione</span>`;
+
+                const sourceBadge = b.source === 'online'
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-purple-500/15 text-purple-300 border border-purple-500/25">Online</span>`
+                    : `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-gray-800 text-gray-400 border border-gray-700">Manuale</span>`;
+
+                const cleanPhone = normalizePhone(b.clientPhone);
+                const waUrl = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('39') ? cleanPhone : '39' + cleanPhone}?text=${encodeURIComponent(`Ciao ${b.clientName}, ti scriviamo da Ame Barber Shop per il tuo appuntamento del ${b.date} alle ${b.time}.`)}` : '';
+
+                return `
+                    <div class="bg-barber-card border border-barber-border hover:border-barber-gold/40 rounded-2xl p-4 sm:p-5 transition shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="bg-barber-dark border border-barber-border rounded-xl px-3 py-2 text-center shrink-0 min-w-[74px]">
+                                <span class="block text-base font-bold text-barber-gold">${b.time}</span>
+                                <span class="block text-[10px] text-gray-400">${b.duration || 45} min</span>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-base font-bold text-white">${b.clientName}</h4>
+                                    ${statusBadge}
+                                    ${sourceBadge}
+                                </div>
+                                <p class="text-xs text-gray-300 mt-1 font-medium">
+                                    ${b.service} • <span class="text-barber-gold font-bold">€${b.price}</span>
+                                    ${b.clientPhone ? ` • <span class="text-gray-400">${b.clientPhone}</span>` : ''}
+                                </p>
+                                ${b.notes ? `<p class="text-xs text-gray-400 italic mt-1">"${b.notes}"</p>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">
+                            ${b.status === 'pending' ? `
+                                <button onclick="updateBookingStatus('${b.id}', 'confirmed')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-black transition flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                    <span>Approva</span>
+                                </button>
+                                <button onclick="updateBookingStatus('${b.id}', 'rejected')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 transition flex items-center gap-1">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    <span>Rifiuta</span>
+                                </button>
+                            ` : ''}
+
+                            ${b.status === 'confirmed' ? `
+                                <button onclick="updateBookingStatus('${b.id}', 'completed')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 border border-blue-500/30 transition flex items-center gap-1">
+                                    <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                                    <span>Completa</span>
+                                </button>
+                            ` : ''}
+
+                            ${waUrl ? `
+                                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" title="Contatta su WhatsApp"
+                                    class="p-2 rounded-xl bg-barber-dark hover:bg-emerald-500/15 text-emerald-400 border border-barber-border transition">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                </a>
+                            ` : ''}
+
+                            <button onclick="openEditBookingModal('${b.id}')" title="Modifica orario e durata"
+                                class="p-2 rounded-xl bg-barber-dark hover:bg-barber-gold/15 text-barber-gold border border-barber-border transition">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+
+                            <button onclick="openDeleteModal('${b.id}')" title="Elimina appuntamento"
+                                class="p-2 rounded-xl bg-barber-dark hover:bg-red-500/15 text-red-400 border border-barber-border transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // OPERAZIONI CRUD PRENOTAZIONI
+        // =====================================================================
+        async function saveBookingRecord(newBooking) {
+            if (db && currentUser && bookingsColRef) {
+                try {
+                    const docRef = await addDoc(bookingsColRef, newBooking);
+                    return docRef.id;
+                } catch (err) {
+                    console.error("Errore salvataggio Firestore:", err);
+                    showToast("Errore di rete durante l'invio della prenotazione. Riprova.");
+                    return null;
+                }
+            }
+            const localId = 'local_' + Date.now();
+            newBooking.id = localId;
+            bookings.push(newBooking);
+            renderClientTimeSlots();
+            renderClientMyBookings();
+            renderOwnerDashboard();
+            return localId;
+        }
+
+        window.updateBookingStatus = async function(id, newStatus, byClient = false) {
+            if (db && currentUser && bookingsColRef && !String(id).startsWith('local_')) {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id);
+                    await updateDoc(docRef, { status: newStatus });
+                    if (byClient) {
+                        showToast('Prenotazione annullata con successo.');
+                    } else if (newStatus === 'confirmed') {
+                        showToast('Prenotazione approvata! Notifica push inviata al cliente.');
+                    } else if (newStatus === 'rejected') {
+                        showToast('Prenotazione rifiutata. Il cliente è stato avvisato.');
+                    } else {
+                        showToast('Taglio completato!');
+                    }
+                    return;
+                } catch (err) {
+                    console.error("Errore aggiornamento stato:", err);
+                    showToast("Errore durante l'aggiornamento sul cloud.");
+                    return;
+                }
+            }
+
+            const idx = bookings.findIndex(b => b.id === id);
+            if (idx !== -1) {
+                bookings[idx].status = newStatus;
+                processBookingNotificationsAndReminders();
+                renderClientTimeSlots();
+                renderClientMyBookings();
+                renderOwnerDashboard();
+
+                if (byClient) {
+                    showToast('Prenotazione annullata con successo.');
+                } else if (newStatus === 'confirmed') {
+                    showToast('Prenotazione approvata! Notifica push inviata al cliente.');
+                } else if (newStatus === 'rejected') {
+                    showToast('Prenotazione rifiutata. Il cliente è stato avvisato.');
+                } else {
+                    showToast('Taglio completato!');
+                }
+            }
+        };
+
+        window.openEditBookingModal = function(id) {
+            const b = bookings.find(item => item.id === id);
+            if (!b) return;
+            bookingToEditId = id;
+            document.getElementById('edit-booking-client-label').textContent = `${b.clientName} • ${b.service}`;
+            document.getElementById('edit-booking-time').value = b.time;
+            document.getElementById('edit-booking-duration').value = b.duration || 45;
+            const modal = document.getElementById('edit-booking-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeEditBookingModal = function() {
+            bookingToEditId = null;
+            const modal = document.getElementById('edit-booking-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveEditedBooking = async function() {
+            if (!bookingToEditId) return;
+            const newTime = document.getElementById('edit-booking-time').value;
+            const newDuration = parseInt(document.getElementById('edit-booking-duration').value, 10) || 45;
+            const id = bookingToEditId;
+            closeEditBookingModal();
+
+            if (db && currentUser && bookingsColRef && !String(id).startsWith('local_')) {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id);
+                    await updateDoc(docRef, { time: newTime, duration: newDuration });
+                    showToast('Orario e durata aggiornati!');
+                    return;
+                } catch (err) {
+                    console.error("Errore modifica appuntamento:", err);
+                }
+            }
+
+            const idx = bookings.findIndex(b => b.id === id);
+            if (idx !== -1) {
+                bookings[idx].time = newTime;
+                bookings[idx].duration = newDuration;
+                renderClientTimeSlots();
+                renderClientMyBookings();
+                renderOwnerDashboard();
+                showToast('Orario e durata aggiornati!');
+            }
+        };
+
+        window.openDeleteModal = function(id) {
+            bookingToDeleteId = id;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeDeleteModal = function() {
+            bookingToDeleteId = null;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+            if (!bookingToDeleteId) return;
+            const id = bookingToDeleteId;
+            closeDeleteModal();
+
+            if (db && currentUser && bookingsColRef && !String(id).startsWith('local_')) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id));
+                    showToast('Appuntamento eliminato.');
+                    return;
+                } catch (err) {
+                    console.error("Errore eliminazione:", err);
+                }
+            }
+
+            bookings = bookings.filter(b => b.id !== id);
+            renderClientTimeSlots();
+            renderClientMyBookings();
+            renderOwnerDashboard();
+            showToast('Appuntamento eliminato.');
+        });
+
+        // Submit Form Prenotazione Cliente
+        document.getElementById('client-booking-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dateVal = document.getElementById('client-date').value;
+            const timeVal = document.getElementById('client-selected-time').value;
+            const nameVal = document.getElementById('client-name').value.trim();
+            const phoneVal = document.getElementById('client-phone').value.trim();
+            const notesVal = document.getElementById('client-notes').value.trim();
+            const errorBox = document.getElementById('client-error-box');
+
+            if (!timeVal) {
+                errorBox.classList.remove('hidden');
+                return;
+            }
+            errorBox.classList.add('hidden');
+
+            const daySlots = getSlotsForDate(dateVal);
+            const slotObj = daySlots.find(s => s.time === timeVal);
+            const slotDuration = slotObj ? slotObj.duration : 45;
+            const chosenService = SERVICES_CATALOG[selectedClientServiceKey] || SERVICES_CATALOG.taglio;
+            const chosenPrice = Number(servicePrices[chosenService.key]);
+
+            const newBooking = {
+                clientName: nameVal,
+                clientPhone: phoneVal,
+                service: chosenService.name,
+                price: chosenPrice,
+                duration: slotDuration,
+                date: dateVal,
+                time: timeVal,
+                notes: notesVal,
+                status: 'pending',
+                source: 'online',
+                createdAt: new Date().toISOString()
+            };
+
+            const savedId = await saveBookingRecord(newBooking);
+            if (!savedId) return;
+
+            clientKnownPhone = phoneVal;
+            const lookupInput = document.getElementById('client-lookup-phone');
+            if (lookupInput && !lookupInput.value) {
+                lookupInput.value = phoneVal;
+            }
+            if (!clientBookingIds.includes(savedId)) {
+                clientBookingIds.push(savedId);
+                previousStatuses[savedId] = 'pending';
+            }
+            renderClientMyBookings();
+
+            document.getElementById('client-receipt-details').innerHTML = `
+                <div class="flex justify-between"><span class="text-gray-400">Cliente:</span><span class="font-semibold text-white">${nameVal}</span></div>
+                <div class="flex justify-between"><span class="text-gray-400">Servizio:</span><span class="font-semibold text-white">${chosenService.name}</span></div>
+                <div class="flex justify-between"><span class="text-gray-400">Data e Ora:</span><span class="font-semibold text-barber-gold">${dateVal} alle ${timeVal}</span></div>
+                <div class="flex justify-between"><span class="text-gray-400">Durata:</span><span class="text-gray-200">${slotDuration} minuti</span></div>
+                <div class="flex justify-between"><span class="text-gray-400">Stato:</span><span class="font-semibold text-amber-400">In attesa di conferma</span></div>
+                <div class="flex justify-between pt-2 border-t border-barber-border"><span class="text-gray-400">Totale stimato:</span><span class="font-bold text-barber-gold">€${chosenPrice}</span></div>
+            `;
+
+            document.getElementById('client-booking-card').classList.add('hidden');
+            document.getElementById('client-success-card').classList.remove('hidden');
+            lucide.createIcons();
+        });
+
+        // Submit Form Prenotazione Manuale Titolare
+        document.getElementById('owner-booking-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nameVal = document.getElementById('owner-client-name').value.trim();
+            const phoneVal = document.getElementById('owner-client-phone').value.trim();
+            const serviceKey = document.getElementById('owner-service-select').value;
+            const dateVal = document.getElementById('owner-date').value;
+            const timeVal = document.getElementById('owner-time').value;
+            const notesVal = document.getElementById('owner-notes').value.trim();
+
+            const chosenService = SERVICES_CATALOG[serviceKey] || SERVICES_CATALOG.taglio;
+            const chosenPrice = Number(servicePrices[chosenService.key]);
+
+            const newBooking = {
+                clientName: nameVal,
+                clientPhone: phoneVal,
+                service: chosenService.name,
+                price: chosenPrice,
+                duration: 45,
+                date: dateVal,
+                time: timeVal,
+                notes: notesVal,
+                status: 'confirmed',
+                source: 'manual',
+                createdAt: new Date().toISOString()
+            };
+
+            const savedId = await saveBookingRecord(newBooking);
+            if (!savedId) return;
+
+            document.getElementById('owner-booking-form').reset();
+            document.getElementById('owner-date').value = dateVal;
+            document.getElementById('owner-filter-date').value = dateVal;
+            renderOwnerDashboard();
+            showToast(`Appuntamento per ${nameVal} aggiunto in agenda!`);
+        });
+
+        // Listener controlli interfaccia
+        document.getElementById('client-date').addEventListener('change', renderClientTimeSlots);
+        document.getElementById('client-lookup-phone').addEventListener('input', renderClientMyBookings);
+        document.getElementById('owner-filter-date').addEventListener('change', renderOwnerDashboard);
+        document.getElementById('owner-search').addEventListener('input', renderOwnerDashboard);
+
+        function updateCloudStatusIndicator(connected, customMsg = '') {
+            isCloudConnected = connected;
+            const dot = document.getElementById('cloud-sync-dot');
+            const text = document.getElementById('cloud-sync-text');
+            const badge = document.getElementById('cloud-shop-id-badge');
+            if (badge) badge.textContent = `ID Negozio: ${appId}`;
+            if (!dot || !text) return;
+
+            if (connected) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                text.textContent = customMsg || 'Sincronizzazione Cloud Attiva • Prenotazioni condivise tra tutti i dispositivi in tempo reale';
+                text.className = 'text-emerald-400 font-medium';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-red-400';
+                text.textContent = customMsg || 'Sincronizzazione Cloud non disponibile: verifica la connessione internet';
+                text.className = 'text-red-400 font-medium';
+            }
+        }
+
+        // =====================================================================
+        // INIZIALIZZAZIONE APP & FIREBASE CLOUD
+        // =====================================================================
+        function getResolvedFirebaseConfig() {
+            // 1. Configurazione automatica della piattaforma
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try { return JSON.parse(__firebase_config); } catch (e) {}
+            }
+            // 2. Configurazione passata nell'URL (?fb=...) per link condivisi ai clienti
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const fbParam = params.get('fb');
+                if (fbParam) {
+                    const decoded = JSON.parse(atob(fbParam));
+                    localStorage.setItem('ame_barber_firebase_cfg', JSON.stringify(decoded));
+                    return decoded;
+                }
+            } catch (e) {}
+            // 3. Configurazione salvata manualmente dal titolare nel browser
+            try {
+                const saved = localStorage.getItem('ame_barber_firebase_cfg');
+                if (saved) return JSON.parse(saved);
+            } catch (e) {}
+            return null;
+        }
+
+        function parseFirebaseConfigInput(rawText) {
+            const cleaned = rawText.trim();
+            if (!cleaned) return null;
+            try {
+                return JSON.parse(cleaned);
+            } catch (e) {
+                const match = cleaned.match(/\{[\s\S]*\}/);
+                if (!match) return null;
+                const jsonLike = match[0]
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"')
+                    .replace(/,\s*}/g, '}');
+                return JSON.parse(jsonLike);
+            }
+        }
+
+        window.openCloudConfigModal = function() {
+            const modal = document.getElementById('cloud-config-modal');
+            const textarea = document.getElementById('custom-firebase-config-input');
+            const currentCfg = getResolvedFirebaseConfig();
+            if (textarea && currentCfg && typeof __firebase_config === 'undefined') {
+                textarea.value = JSON.stringify(currentCfg, null, 2);
+            }
+            updateShareableLinkBox(currentCfg);
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            lucide.createIcons();
+        };
+
+        window.closeCloudConfigModal = function() {
+            const modal = document.getElementById('cloud-config-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        function updateShareableLinkBox(cfg) {
+            const box = document.getElementById('shareable-cloud-link-box');
+            const input = document.getElementById('shareable-cloud-link-input');
+            if (!box || !input) return;
+            if (cfg && cfg.apiKey && cfg.projectId && typeof __firebase_config === 'undefined') {
+                const encoded = btoa(JSON.stringify(cfg));
+                const baseUrl = window.location.origin + window.location.pathname;
+                input.value = `${baseUrl}?fb=${encodeURIComponent(encoded)}`;
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        window.copyShareableCloudLink = function() {
+            const input = document.getElementById('shareable-cloud-link-input');
+            if (!input) return;
+            input.select();
+            document.execCommand('copy');
+            showToast('Link diretto copiato! Invialo ai tuoi clienti.');
+        };
+
+        window.saveCustomFirebaseConfig = function() {
+            const raw = document.getElementById('custom-firebase-config-input').value;
+            try {
+                const parsed = parseFirebaseConfigInput(raw);
+                if (!parsed || !parsed.apiKey || !parsed.projectId) {
+                    showToast('Configurazione non valida: assicurati di includere apiKey e projectId.');
+                    return;
+                }
+                localStorage.setItem('ame_barber_firebase_cfg', JSON.stringify(parsed));
+                updateShareableLinkBox(parsed);
+                showToast('Configurazione salvata! Ricarico per connettere il cloud...');
+                setTimeout(() => window.location.reload(), 900);
+            } catch (err) {
+                showToast('Formato JSON non valido. Controlla i dati incollati.');
+            }
+        };
+
+        window.clearCustomFirebaseConfig = function() {
+            localStorage.removeItem('ame_barber_firebase_cfg');
+            showToast('Configurazione esterna rimossa.');
+            setTimeout(() => window.location.reload(), 700);
+        };
+
+        async function initApp() {
+            const today = getTodayString();
+            document.getElementById('client-date').value = today;
+            document.getElementById('client-date').min = today;
+            document.getElementById('owner-date').value = today;
+            document.getElementById('owner-filter-date').value = today;
+
+            // Ripristina eventuale sessione titolare attiva nella scheda corrente
+            if (sessionStorage.getItem('ame_barber_owner_auth') === '1') {
+                unlockOwnerUI(false);
+            }
+
+            // Aggiorna UI iniziale
+            updatePushBannerUI();
+            updateServicePriceUI();
+            renderClientTimeSlots();
+            renderClientMyBookings();
+            renderOwnerDashboard();
+            lucide.createIcons();
+
+            // Controllo periodico ogni 30 secondi per inviare promemoria push automatici
+            setInterval(checkUpcomingAppointmentReminders, 30000);
+
+            // Connessione a Firebase Firestore per sincronizzazione istantanea multi-dispositivo
+            const firebaseConfig = getResolvedFirebaseConfig();
+            if (firebaseConfig) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    let cred = null;
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        cred = await signInAnonymously(auth);
+                    }
+                    currentUser = cred.user || auth.currentUser;
+
+                    if (!currentUser) {
+                        updateCloudStatusIndicator(false, 'Autenticazione cloud non riuscita.');
+                        return;
+                    }
+
+                    bookingsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'bookings');
+                    settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general');
+                    availabilityDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'availability');
+
+                    updateCloudStatusIndicator(true);
+
+                    onSnapshot(bookingsColRef, (snapshot) => {
+                        bookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                        processBookingNotificationsAndReminders();
+                        renderClientTimeSlots();
+                        renderClientMyBookings();
+                        renderOwnerDashboard();
+                    }, (error) => {
+                        console.error("Errore listener bookings:", error);
+                        updateCloudStatusIndicator(false, 'Errore ricezione prenotazioni dal cloud.');
+                    });
+
+                    onSnapshot(settingsDocRef, (docSnap) => {
+                        if (docSnap.exists()) {
+                            const data = docSnap.data();
+                            if (data.prices && typeof data.prices === 'object') {
+                                if (typeof data.prices.taglio === 'number' && data.prices.taglio > 0) servicePrices.taglio = data.prices.taglio;
+                                if (typeof data.prices.barba === 'number' && data.prices.barba > 0) servicePrices.barba = data.prices.barba;
+                            } else if (typeof data.price === 'number' && data.price > 0) {
+                                servicePrices.taglio = data.price;
+                            }
+                            if (typeof data.ownerPin === 'string' && data.ownerPin.length >= 4) ownerPin = data.ownerPin;
+                            if (data.weeklyTimeSlots && typeof data.weeklyTimeSlots === 'object') {
+                                weeklyTimeSlots = { ...generateDefaultWeeklySchedule(), ...data.weeklyTimeSlots };
+                            }
+                            updateServicePriceUI();
+                            renderClientTimeSlots();
+                            renderOwnerDashboard();
+                        }
+                    }, (error) => {
+                        console.error("Errore listener settings:", error);
+                    });
+
+                    onSnapshot(availabilityDocRef, (docSnap) => {
+                        if (docSnap.exists()) {
+                            const data = docSnap.data();
+                            if (Array.isArray(data.blockedDates)) blockedDates = data.blockedDates;
+                            if (data.blockedSlots && typeof data.blockedSlots === 'object') blockedSlots = data.blockedSlots;
+                            renderClientTimeSlots();
+                            renderOwnerDashboard();
+                        }
+                    }, (error) => {
+                        console.error("Errore listener availability:", error);
+                    });
+                } catch (err) {
+                    console.error("Errore connessione cloud:", err);
+                    updateCloudStatusIndicator(false, 'Impossibile connettersi al database condiviso.');
+                }
+            } else {
+                updateCloudStatusIndicator(false, 'Host esterno rilevato: clicca "Collega Cloud" per sincronizzare i dispositivi');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
