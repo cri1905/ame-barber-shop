@@ -1880,14 +1880,25 @@
         // INIZIALIZZAZIONE APP & FIREBASE CLOUD
         // =====================================================================
         function getResolvedFirebaseConfig() {
-            return {
-                apiKey: "LA_TUA_API_KEY",
-                authDomain: "tuo-progetto.firebaseapp.com",
-                projectId: "tuo-progetto",
-                storageBucket: "tuo-progetto.appspot.com",
-                messagingSenderId: "123456789",
-                appId: "1:123456789:web:abcdef"
+            // =================================================================
+            // OPZIONE CONSIGLIATA PER GITHUB PAGES:
+            // Se vuoi che il link pulito funzioni su tutti i dispositivi,
+            // sostituisci "null" qui sotto con il tuo oggetto firebaseConfig:
+            // es. const HARDCODED_CONFIG = { apiKey: "...", ... };
+            // =================================================================
+            const HARDCODED_CONFIG = {
+                apiKey: "AIzaSyB2rUqpl0yRhn9dpf3Rd4-kGyP4uKV7vOY",
+                authDomain: "ame-barber-shop.firebaseapp.com",
+                projectId: "ame-barber-shop",
+                storageBucket: "ame-barber-shop.firebasestorage.app",
+                messagingSenderId: "200312246201",
+                appId: "1:200312246201:web:1eda83657409edbb377068",
+                measurementId: "G-03HGF317ZD"
             };
+            if (HARDCODED_CONFIG && HARDCODED_CONFIG.apiKey) {
+                return HARDCODED_CONFIG;
+            }
+
             // 1. Configurazione automatica della piattaforma
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                 try { return JSON.parse(__firebase_config); } catch (e) {}
@@ -2089,7 +2100,8 @@
                     });
                 } catch (err) {
                     console.error("Errore connessione cloud:", err);
-                    updateCloudStatusIndicator(false, 'Impossibile connettersi al database condiviso.');
+                    const errDetail = err && (err.code || err.message) ? ` (${err.code || err.message})` : '';
+                    updateCloudStatusIndicator(false, `Impossibile connettersi al database condiviso${errDetail}`);
                 }
             } else {
                 updateCloudStatusIndicator(false, 'Host esterno rilevato: clicca "Collega Cloud" per sincronizzare i dispositivi');
