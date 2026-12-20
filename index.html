@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#d4af37">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ame Barber">
+    <link rel="manifest" href="manifest.json">
     <title>Ame Barber Shop - Prenotazioni & Agenda</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -55,6 +60,13 @@
 
             <!-- Controlli Intestazione: Discreto per i clienti, completo per il titolare autenticato -->
             <div class="flex items-center gap-2">
+                <!-- Pulsante Installa App (visibile solo quando installabile) -->
+                <button id="pwa-install-btn" type="button" onclick="installPwaApp()"
+                    class="hidden px-3 py-1.5 rounded-xl bg-barber-gold/15 hover:bg-barber-gold/25 text-barber-gold border border-barber-gold/30 text-xs font-semibold transition items-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Installa App</span>
+                </button>
+
                 <!-- Icona discreta lucchetto visibile ai clienti -->
                 <button id="btn-owner-lock" type="button" onclick="openOwnerPinModal()" title="Accesso Riservato"
                     class="p-2 rounded-xl text-gray-600 hover:text-gray-400 transition">
@@ -89,14 +101,14 @@
     <main id="client-view" class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         
         <!-- Banner Attivazione Notifiche Push & Promemoria -->
-        <div id="push-permission-banner" class="mb-6 bg-barber-card border border-barber-gold/35 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+        <div id="push-permission-banner" class="mb-4 bg-barber-card border border-barber-gold/35 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
             <div class="flex items-start sm:items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-barber-gold/15 text-barber-gold flex items-center justify-center shrink-0">
                     <i data-lucide="bell-ring" class="w-5 h-5"></i>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-white">Notifiche Push & Promemoria Appuntamento</h3>
-                    <p id="push-status-text" class="text-xs text-gray-400">Attiva le notifiche per sapere subito quando il barbiere conferma o rifiuta il taglio e ricevere un promemoria prima dell'orario.</p>
+                    <p id="push-status-text" class="text-xs text-gray-400">Attiva le notifiche per sapere subito quando il barbiere conferma, rifiuta o modifica il taglio e ricevere un promemoria prima dell'orario.</p>
                 </div>
             </div>
             <button type="button" id="enable-push-btn" onclick="requestPushPermission()"
@@ -104,6 +116,12 @@
                 <i data-lucide="bell" class="w-3.5 h-3.5"></i>
                 <span>Attiva Notifiche</span>
             </button>
+        </div>
+
+        <!-- Banner Installazione App su iPhone (Safari) -->
+        <div id="ios-install-hint" class="hidden mb-6 bg-barber-card/80 border border-barber-border rounded-2xl p-3.5 text-xs text-gray-300 flex items-center gap-3">
+            <i data-lucide="smartphone" class="w-5 h-5 text-barber-gold shrink-0"></i>
+            <p>Per installare <strong class="text-white">Ame Barber Shop</strong> su iPhone e ricevere notifiche: tocca il tasto <strong class="text-white">Condividi</strong> in Safari e poi <strong class="text-barber-gold">Aggiungi alla schermata Home</strong>.</p>
         </div>
 
         <!-- Intestazione Benvenuto Cliente -->
@@ -677,11 +695,58 @@
         <span id="toast-message" class="text-sm font-medium">Notifica</span>
     </div>
 
-    <!-- Script Principale (Firebase + Logica Applicativa) -->
+    <!-- Script Principale (Firebase + PWA + Logica Applicativa) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =====================================================================
+        // REGISTRAZIONE SERVICE WORKER & INSTALLAZIONE APP (PWA)
+        // =====================================================================
+        let deferredInstallPrompt = null;
+        let swRegistration = null;
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((reg) => {
+                        swRegistration = reg;
+                    })
+                    .catch((err) => console.warn('Service Worker non registrato:', err));
+            });
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const installBtn = document.getElementById('pwa-install-btn');
+            if (installBtn) {
+                installBtn.classList.remove('hidden');
+                installBtn.classList.add('flex');
+            }
+        });
+
+        window.installPwaApp = async function() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                const installBtn = document.getElementById('pwa-install-btn');
+                if (installBtn) installBtn.classList.add('hidden');
+                showToast('App installata sulla schermata Home!');
+            }
+            deferredInstallPrompt = null;
+        };
+
+        function checkIosInstallHint() {
+            const isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const hint = document.getElementById('ios-install-hint');
+            if (isIos && !isStandalone && hint) {
+                hint.classList.remove('hidden');
+            }
+        }
 
         // Configurazione servizi & fasce orarie personalizzabili
         const SERVICES_CATALOG = {
@@ -696,7 +761,6 @@
             barba: 10
         };
         let selectedClientServiceKey = 'taglio';
-        let currentServiceDuration = 45;
         let ownerPin = '1234';
         let isOwnerAuthenticated = false;
         let logoClickCount = 0;
@@ -708,6 +772,9 @@
         let clientBookingIds = [];
         let clientKnownPhone = '';
         let previousStatuses = {};
+        let previousTimes = {};
+        let knownBookingIds = new Set();
+        let isFirstBookingsLoad = true;
         let sentReminders = {};
         let currentStatusFilter = 'all';
         let bookingToDeleteId = null;
@@ -724,8 +791,6 @@
 
         const WEEKDAY_NAMES = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 
-        // Orari settimanali predefiniti:
-        // Lun: 10-20, Mar-Ven: 16-20, Sab: 09-20 (ultimo slot 19:30), Dom: Chiuso
         function generateDefaultWeeklySchedule() {
             const buildRange = (startHour, endHour) => {
                 const slots = [];
@@ -790,7 +855,7 @@
             if (toastTimeout) clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3500);
+            }, 4000);
         }
 
         // =====================================================================
@@ -916,7 +981,7 @@
         };
 
         // =====================================================================
-        // NOTIFICHE PUSH & PROMEMORIA APPUNTAMENTO
+        // NOTIFICHE PUSH (PWA / SERVICE WORKER) & PROMEMORIA
         // =====================================================================
         function updatePushBannerUI() {
             const banner = document.getElementById('push-permission-banner');
@@ -931,7 +996,7 @@
             }
 
             if (Notification.permission === 'granted') {
-                statusText.textContent = 'Notifiche Push attive! Riceverai subito avvisi su conferma, rifiuto e promemoria 30 min prima.';
+                statusText.textContent = 'Notifiche Push attive! Riceverai avvisi immediati su prenotazioni, conferme, modifiche e promemoria.';
                 btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Attive</span>`;
                 btn.className = 'px-3.5 py-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold rounded-xl shrink-0 flex items-center gap-1.5 cursor-default';
                 btn.disabled = true;
@@ -951,8 +1016,7 @@
                 const perm = await Notification.requestPermission();
                 updatePushBannerUI();
                 if (perm === 'granted') {
-                    sendPushNotification('Ame Barber Shop', 'Notifiche attivate! Ti avviseremo appena il barbiere risponde.');
-                    showToast('Notifiche Push attivate!');
+                    sendPushNotification('Ame Barber Shop', 'Notifiche attivate! Ti avviseremo subito di ogni aggiornamento.');
                 }
             } catch (e) {
                 console.warn('Permesso notifiche non disponibile:', e);
@@ -962,36 +1026,80 @@
         function sendPushNotification(title, body) {
             showToast(`${title}: ${body}`);
             if ('Notification' in window && Notification.permission === 'granted') {
-                try {
-                    new Notification(title, { body });
-                } catch (err) {
-                    console.warn('Errore invio Notification:', err);
+                if (swRegistration && swRegistration.showNotification) {
+                    swRegistration.showNotification(title, {
+                        body,
+                        tag: 'ame-barber-' + Date.now(),
+                        renotify: true
+                    }).catch(() => {});
+                } else {
+                    try {
+                        new Notification(title, { body });
+                    } catch (err) {
+                        console.warn('Errore invio Notification:', err);
+                    }
                 }
             }
         }
 
         function processBookingNotificationsAndReminders() {
             const activePhone = normalizePhone(clientKnownPhone);
-            bookings.forEach(b => {
-                const isMine = clientBookingIds.includes(b.id) || (activePhone && normalizePhone(b.clientPhone).endsWith(activePhone));
-                if (!isMine) return;
 
-                const prevStatus = previousStatuses[b.id];
-                if (prevStatus && prevStatus !== b.status) {
-                    if (b.status === 'confirmed') {
+            bookings.forEach(b => {
+                // 1. Notifiche per il TITOLARE (se autenticato)
+                if (isOwnerAuthenticated && !isFirstBookingsLoad) {
+                    if (!knownBookingIds.has(b.id) && b.source === 'online' && b.status === 'pending') {
                         sendPushNotification(
-                            'Prenotazione Confermata! ✂️',
-                            `Il tuo appuntamento per ${b.service} del ${b.date} alle ${b.time} è stato approvato da Ame Barber Shop.`
+                            'Nuova Richiesta Online! ✂️',
+                            `${b.clientName} ha richiesto ${b.service} il ${b.date} alle ${b.time}.`
                         );
-                    } else if (b.status === 'rejected') {
+                    }
+                    const prevOwnerStatus = previousStatuses[b.id];
+                    if (prevOwnerStatus && prevOwnerStatus !== 'cancelled' && b.status === 'cancelled') {
                         sendPushNotification(
-                            'Prenotazione Rifiutata',
-                            `La richiesta del ${b.date} alle ${b.time} non è stata accettata. Scegli un altro orario in app.`
+                            'Prenotazione Annullata',
+                            `${b.clientName} ha annullato l'appuntamento del ${b.date} alle ${b.time}.`
                         );
                     }
                 }
+
+                // 2. Notifiche per il CLIENTE
+                const isMine = clientBookingIds.includes(b.id) || (activePhone && normalizePhone(b.clientPhone).endsWith(activePhone));
+                if (isMine && !isFirstBookingsLoad) {
+                    const prevStatus = previousStatuses[b.id];
+                    const prevTime = previousTimes[b.id];
+
+                    if (prevStatus && prevStatus !== b.status) {
+                        if (b.status === 'confirmed') {
+                            sendPushNotification(
+                                'Prenotazione Confermata! ✂️',
+                                `Il tuo appuntamento (${b.service}) del ${b.date} alle ${b.time} è approvato.`
+                            );
+                        } else if (b.status === 'rejected') {
+                            sendPushNotification(
+                                'Prenotazione Rifiutata',
+                                `La richiesta del ${b.date} alle ${b.time} non è stata accettata. Scegli un altro orario in app.`
+                            );
+                        } else if (b.status === 'completed') {
+                            sendPushNotification(
+                                'Appuntamento Completato',
+                                `Grazie per essere passato da Ame Barber Shop! Ti aspettiamo alla prossima.`
+                            );
+                        }
+                    } else if (prevTime && prevTime !== b.time) {
+                        sendPushNotification(
+                            'Orario Modificato 🕒',
+                            `Il tuo appuntamento del ${b.date} è stato spostato dalle ${prevTime} alle ${b.time}.`
+                        );
+                    }
+                }
+
                 previousStatuses[b.id] = b.status;
+                previousTimes[b.id] = b.time;
+                knownBookingIds.add(b.id);
             });
+
+            isFirstBookingsLoad = false;
             checkUpcomingAppointmentReminders();
         }
 
@@ -1419,7 +1527,6 @@
             const dow = getDayOfWeekFromDateStr(selectedDate);
             const searchVal = (document.getElementById('owner-search')?.value || '').trim().toLowerCase();
 
-            // Aggiorna badge giorno settimana & pulsante chiusura giornata
             const weekdayBadge = document.getElementById('owner-weekday-badge');
             if (weekdayBadge) weekdayBadge.textContent = WEEKDAY_NAMES[dow];
 
@@ -1435,7 +1542,6 @@
                 }
             }
 
-            // Render griglia singole fasce orarie
             const slotsManager = document.getElementById('owner-slots-manager');
             const daySlots = getSlotsForDate(selectedDate);
             const dayBlockedSlots = Array.isArray(blockedSlots[selectedDate]) ? blockedSlots[selectedDate] : [];
@@ -1471,7 +1577,6 @@
                 }
             }
 
-            // Calcolo statistiche & lista appuntamenti
             const dayBookings = bookings
                 .filter(b => b.date === selectedDate)
                 .sort((a, b) => a.time.localeCompare(b.time));
@@ -1618,6 +1723,7 @@
             const localId = 'local_' + Date.now();
             newBooking.id = localId;
             bookings.push(newBooking);
+            processBookingNotificationsAndReminders();
             renderClientTimeSlots();
             renderClientMyBookings();
             renderOwnerDashboard();
@@ -1632,7 +1738,7 @@
                     if (byClient) {
                         showToast('Prenotazione annullata con successo.');
                     } else if (newStatus === 'confirmed') {
-                        showToast('Prenotazione approvata! Notifica push inviata al cliente.');
+                        showToast('Prenotazione approvata! Notifica inviata al cliente.');
                     } else if (newStatus === 'rejected') {
                         showToast('Prenotazione rifiutata. Il cliente è stato avvisato.');
                     } else {
@@ -1657,7 +1763,7 @@
                 if (byClient) {
                     showToast('Prenotazione annullata con successo.');
                 } else if (newStatus === 'confirmed') {
-                    showToast('Prenotazione approvata! Notifica push inviata al cliente.');
+                    showToast('Prenotazione approvata! Notifica inviata al cliente.');
                 } else if (newStatus === 'rejected') {
                     showToast('Prenotazione rifiutata. Il cliente è stato avvisato.');
                 } else {
@@ -1707,6 +1813,7 @@
             if (idx !== -1) {
                 bookings[idx].time = newTime;
                 bookings[idx].duration = newDuration;
+                processBookingNotificationsAndReminders();
                 renderClientTimeSlots();
                 renderClientMyBookings();
                 renderOwnerDashboard();
@@ -1797,6 +1904,7 @@
             if (!clientBookingIds.includes(savedId)) {
                 clientBookingIds.push(savedId);
                 previousStatuses[savedId] = 'pending';
+                previousTimes[savedId] = timeVal;
             }
             renderClientMyBookings();
 
@@ -1887,23 +1995,21 @@
             // es. const HARDCODED_CONFIG = { apiKey: "...", ... };
             // =================================================================
             const HARDCODED_CONFIG = {
-                apiKey: "AIzaSyB2rUqpl0yRhn9dpf3Rd4-kGyP4uKV7vOY",
-                authDomain: "ame-barber-shop.firebaseapp.com",
-                projectId: "ame-barber-shop",
-                storageBucket: "ame-barber-shop.firebasestorage.app",
-                messagingSenderId: "200312246201",
-                appId: "1:200312246201:web:1eda83657409edbb377068",
-                measurementId: "G-03HGF317ZD"
-            };
+  apiKey: "AIzaSyB2rUqpl0yRhn9dpf3Rd4-kGyP4uKV7vOY",
+  authDomain: "ame-barber-shop.firebaseapp.com",
+  projectId: "ame-barber-shop",
+  storageBucket: "ame-barber-shop.firebasestorage.app",
+  messagingSenderId: "200312246201",
+  appId: "1:200312246201:web:1eda83657409edbb377068",
+  measurementId: "G-03HGF317ZD"
+};
             if (HARDCODED_CONFIG && HARDCODED_CONFIG.apiKey) {
                 return HARDCODED_CONFIG;
             }
 
-            // 1. Configurazione automatica della piattaforma
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                 try { return JSON.parse(__firebase_config); } catch (e) {}
             }
-            // 2. Configurazione passata nell'URL (?fb=...) per link condivisi ai clienti
             try {
                 const params = new URLSearchParams(window.location.search);
                 const fbParam = params.get('fb');
@@ -1913,7 +2019,6 @@
                     return decoded;
                 }
             } catch (e) {}
-            // 3. Configurazione salvata manualmente dal titolare nel browser
             try {
                 const saved = localStorage.getItem('ame_barber_firebase_cfg');
                 if (saved) return JSON.parse(saved);
@@ -2012,12 +2117,11 @@
             document.getElementById('owner-date').value = today;
             document.getElementById('owner-filter-date').value = today;
 
-            // Ripristina eventuale sessione titolare attiva nella scheda corrente
             if (sessionStorage.getItem('ame_barber_owner_auth') === '1') {
                 unlockOwnerUI(false);
             }
 
-            // Aggiorna UI iniziale
+            checkIosInstallHint();
             updatePushBannerUI();
             updateServicePriceUI();
             renderClientTimeSlots();
@@ -2025,10 +2129,8 @@
             renderOwnerDashboard();
             lucide.createIcons();
 
-            // Controllo periodico ogni 30 secondi per inviare promemoria push automatici
             setInterval(checkUpcomingAppointmentReminders, 30000);
 
-            // Connessione a Firebase Firestore per sincronizzazione istantanea multi-dispositivo
             const firebaseConfig = getResolvedFirebaseConfig();
             if (firebaseConfig) {
                 try {
