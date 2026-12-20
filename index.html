@@ -7,6 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ame Barber">
+    <link rel="apple-touch-icon" href="./icon.png">
+    <link rel="icon" type="image/png" href="./icon.png">
     <link rel="manifest" href="manifest.json">
     <title>Ame Barber Shop - Prenotazioni & Agenda</title>
     <!-- Tailwind CSS -->
@@ -348,341 +350,21 @@
                         Cambia PIN
                     </button>
                 </div>
-            </div>
 
-            <!-- Indicatori Sintetici del Giorno -->
-            <div class="flex flex-wrap items-center gap-3 sm:gap-5 border-t lg:border-t-0 pt-3 lg:pt-0 border-barber-border">
-                <div class="bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2">
-                    <span class="block text-[10px] text-gray-400 uppercase tracking-wider">Appuntamenti</span>
-                    <span id="stat-total" class="text-lg font-bold text-white">0</span>
-                </div>
-                <div class="bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2">
-                    <span class="block text-[10px] text-gray-400 uppercase tracking-wider">Completati</span>
-                    <span id="stat-completed" class="text-lg font-bold text-blue-400">0</span>
-                </div>
-                <div class="bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2">
-                    <span class="block text-[10px] text-gray-400 uppercase tracking-wider">Incasso Stimato</span>
-                    <span id="stat-revenue" class="text-lg font-bold text-barber-gold">€0</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            <!-- Colonna Sinistra: Inserimento Rapido Manuale (4 colonne) -->
-            <div class="lg:col-span-4">
-                <div class="bg-barber-card border border-barber-border rounded-2xl p-6 shadow-xl sticky top-24">
-                    <div class="flex items-center gap-2.5 mb-5 pb-4 border-b border-barber-border">
-                        <i data-lucide="calendar-plus" class="w-5 h-5 text-barber-gold"></i>
-                        <h2 class="text-lg font-semibold text-white">Nuova Prenotazione Manuale</h2>
+                <!-- Canale Notifiche Push iPhone (ntfy.sh) -->
+                <div class="flex items-center gap-2 pl-0 sm:pl-3 sm:border-l border-barber-border">
+                    <div class="relative w-36">
+                        <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-barber-gold absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="owner-ntfy-topic-input" placeholder="Canale ntfy.sh"
+                            class="w-full bg-barber-dark border border-barber-border rounded-xl pl-8 pr-2 py-2 text-xs font-bold text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
                     </div>
-
-                    <form id="owner-booking-form" class="space-y-4">
-                        <div>
-                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Nome Cliente *</label>
-                            <input type="text" id="owner-client-name" required placeholder="Es. Luca Rossi"
-                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Telefono / WhatsApp</label>
-                            <input type="tel" id="owner-client-phone" placeholder="Es. 333 1234567"
-                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Servizio *</label>
-                            <select id="owner-service-select"
-                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition">
-                                <option value="taglio">Taglio fresco (€8)</option>
-                                <option value="barba">Taglio fresco + barba (€10)</option>
-                            </select>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1.5">Data *</label>
-                                <input type="date" id="owner-date" required
-                                    class="w-full bg-barber-dark border border-barber-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1.5">Ora *</label>
-                                <input type="time" id="owner-time" required value="10:00"
-                                    class="w-full bg-barber-dark border border-barber-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Note</label>
-                            <input type="text" id="owner-notes" placeholder="Dettagli taglio..."
-                                class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
-                        </div>
-
-                        <button type="submit"
-                            class="w-full bg-barber-gold hover:bg-barber-goldHover text-black font-semibold py-3 px-4 rounded-xl shadow-lg shadow-amber-500/10 transition flex items-center justify-center gap-2 mt-2">
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                            <span>Aggiungi in Agenda</span>
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Colonna Destra: Gestione Disponibilità, Fasce Orarie & Agenda Giornaliera (8 colonne) -->
-            <div class="lg:col-span-8 space-y-6">
-                
-                <!-- Controlli Giorno, Ricerca & Filtri Stato -->
-                <div class="bg-barber-card border border-barber-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-2">
-                            <button onclick="changeOwnerDate(-1)" class="p-2 rounded-xl bg-barber-dark hover:bg-gray-800 border border-barber-border text-gray-300 transition" title="Giorno precedente">
-                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                            </button>
-                            <input type="date" id="owner-filter-date"
-                                class="bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2 text-sm font-semibold text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
-                            <button onclick="changeOwnerDate(1)" class="p-2 rounded-xl bg-barber-dark hover:bg-gray-800 border border-barber-border text-gray-300 transition" title="Giorno successivo">
-                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                            </button>
-                            <button onclick="setOwnerToday()" class="px-3 py-2 rounded-xl bg-barber-dark hover:bg-gray-800 border border-barber-border text-xs font-medium text-barber-gold transition">
-                                Oggi
-                            </button>
-                        </div>
-
-                        <div class="relative flex-1 sm:max-w-xs">
-                            <i data-lucide="search" class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="owner-search" placeholder="Cerca cliente o telefono..."
-                                class="w-full bg-barber-dark border border-barber-border rounded-xl pl-9 pr-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
-                        </div>
-                    </div>
-
-                    <!-- Pillole Filtro Stato -->
-                    <div class="flex items-center gap-2 overflow-x-auto pb-1">
-                        <button onclick="setStatusFilter('all')" data-filter="all" class="filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-gold text-black transition whitespace-nowrap">
-                            Tutti
-                        </button>
-                        <button onclick="setStatusFilter('pending')" data-filter="pending" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap">
-                            Da Approvare
-                        </button>
-                        <button onclick="setStatusFilter('confirmed')" data-filter="confirmed" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap">
-                            Confermati
-                        </button>
-                        <button onclick="setStatusFilter('completed')" data-filter="completed" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap">
-                            Completati
-                        </button>
-                        <button onclick="setStatusFilter('rejected')" data-filter="rejected" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-barber-dark text-gray-400 hover:text-white border border-barber-border transition whitespace-nowrap">
-                            Rifiutati / Annullati
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Gestione Fasce Orarie, Durate & Disponibilità -->
-                <div class="bg-barber-card border border-barber-border rounded-2xl p-4 sm:p-5 shadow-lg">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-barber-border">
-                        <div>
-                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                                <i data-lucide="sliders" class="w-4 h-4 text-barber-gold"></i>
-                                <span>Gestione Fasce Orarie, Durate e Disponibilità</span>
-                                <span id="owner-weekday-badge" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-barber-gold/15 text-barber-gold border border-barber-gold/25">Giorno</span>
-                            </h3>
-                            <p class="text-xs text-gray-400 mt-0.5">Orario settimanale predefinito attivo (Lun 10-20, Mar-Ven 16-20, Sab 9-20, Dom chiuso). Modifica le fasce per questo giorno della settimana o chiudi una data specifica.</p>
-                        </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button" onclick="addNewCustomSlot()"
-                                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-barber-gold/15 hover:bg-barber-gold/25 text-barber-gold border border-barber-gold/30 transition flex items-center gap-1">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                <span>Nuova Fascia</span>
-                            </button>
-                            <button type="button" id="toggle-day-block-btn" onclick="toggleBlockEntireDay()"
-                                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 transition flex items-center gap-1.5">
-                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                                <span>Chiudi Intero Giorno</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Griglia Gestione Singole Fasce Orarie -->
-                    <div id="owner-slots-manager" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
-                        <!-- Fasce orarie configurabili generate dinamicamente -->
-                    </div>
-                </div>
-
-                <!-- Lista Agenda Giornaliera -->
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 id="agenda-date-title" class="text-lg font-bold text-white">Agenda</h3>
-                        <span id="agenda-count-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-barber-gold/15 text-barber-gold border border-barber-gold/25">
-                            0 appuntamenti
-                        </span>
-                    </div>
-
-                    <div id="appointments-list" class="space-y-3">
-                        <!-- Card appuntamenti generate dinamicamente -->
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Modale Accesso Riservato Titolare (PIN) -->
-    <div id="owner-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
-            <div class="w-12 h-12 rounded-full bg-barber-gold/15 text-barber-gold flex items-center justify-center mx-auto mb-4 border border-barber-gold/30">
-                <i data-lucide="shield-check" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-lg font-bold text-white text-center mb-1">Accesso Area Titolare</h3>
-            <p class="text-xs text-gray-400 text-center mb-5">Inserisci il PIN personale per gestire prenotazioni, orari e prezzi.</p>
-            <form id="owner-pin-form" class="space-y-4">
-                <div>
-                    <input type="password" id="owner-pin-input" inputmode="numeric" maxlength="8" required placeholder="Inserisci PIN (predefinito: 1234)"
-                        class="w-full bg-barber-dark border border-barber-border rounded-xl px-4 py-3 text-center text-lg tracking-widest font-bold text-white placeholder-gray-500 placeholder:text-xs placeholder:tracking-normal focus:outline-none focus:border-barber-gold transition">
-                </div>
-                <p id="owner-pin-error" class="hidden text-xs text-red-400 text-center font-medium">PIN errato. Riprova.</p>
-                <div class="flex items-center justify-end gap-3 pt-1">
-                    <button type="button" onclick="closeOwnerPinModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
-                        Annulla
+                    <button type="button" onclick="saveNtfyTopic()"
+                        class="px-3 py-2 bg-barber-dark hover:bg-gray-800 text-emerald-400 border border-emerald-500/30 font-semibold text-xs rounded-xl transition">
+                        Salva Push
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-barber-gold hover:bg-barber-goldHover text-black transition">
-                        Accedi
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modale Modifica Orario e Durata Singolo Appuntamento -->
-    <div id="edit-booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-sm w-full p-6 shadow-2xl">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-full bg-barber-gold/15 text-barber-gold flex items-center justify-center">
-                    <i data-lucide="edit-3" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold text-white">Modifica Appuntamento</h3>
-                    <p id="edit-booking-client-label" class="text-xs text-gray-400">Cliente</p>
-                </div>
-            </div>
-            <div class="space-y-4 mb-6">
-                <div>
-                    <label class="block text-xs font-medium text-gray-400 mb-1.5">Orario Appuntamento</label>
-                    <input type="time" id="edit-booking-time"
-                        class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition [color-scheme:dark]">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-400 mb-1.5">Durata (minuti)</label>
-                    <input type="number" id="edit-booking-duration" min="5" max="240" step="5"
-                        class="w-full bg-barber-dark border border-barber-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-barber-gold transition">
-                </div>
-            </div>
-            <div class="flex items-center justify-end gap-3">
-                <button type="button" onclick="closeEditBookingModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
-                    Annulla
-                </button>
-                <button type="button" onclick="saveEditedBooking()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-barber-gold hover:bg-barber-goldHover text-black transition">
-                    Salva Modifiche
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modale Conferma Eliminazione -->
-    <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
-            <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mb-4">
-                <i data-lucide="trash-2" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-2">Elimina Prenotazione</h3>
-            <p class="text-sm text-gray-400 mb-6">Sei sicuro di voler eliminare definitivamente questo appuntamento dall'agenda? L'azione non è reversibile.</p>
-            <div class="flex items-center justify-end gap-3">
-                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
-                    Annulla
-                </button>
-                <button id="confirm-delete-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition">
-                    Elimina
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modale Conferma Annullamento dal Cliente -->
-    <div id="client-cancel-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
-            <div class="w-12 h-12 rounded-full bg-amber-500/10 text-amber-400 flex items-center justify-center mb-4">
-                <i data-lucide="calendar-x" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-2">Annulla Appuntamento</h3>
-            <p class="text-sm text-gray-400 mb-6">Vuoi davvero annullare questa prenotazione? La fascia oraria tornerà immediatamente disponibile per altri clienti.</p>
-            <div class="flex items-center justify-end gap-3">
-                <button onclick="closeClientCancelModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
-                    Mantieni
-                </button>
-                <button id="confirm-client-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition">
-                    Sì, Annulla
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modale Configurazione Database Cloud Esterno (Firebase) -->
-    <div id="cloud-config-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="bg-barber-card border border-barber-border rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between mb-4 pb-3 border-b border-barber-border">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-barber-gold/15 text-barber-gold flex items-center justify-center">
-                        <i data-lucide="cloud-cog" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold text-white">Sincronizzazione Cloud Esterna</h3>
-                        <p class="text-[11px] text-gray-400">Collega Firebase per usare l'app su qualsiasi dispositivo</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeCloudConfigModal()" class="text-gray-400 hover:text-white p-1">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="space-y-4 text-xs text-gray-300">
-                <div class="bg-barber-dark border border-barber-border rounded-xl p-3.5 space-y-1.5">
-                    <p class="font-semibold text-barber-gold">Come collegarlo in 2 minuti (Gratis):</p>
-                    <ol class="list-decimal list-inside space-y-1 text-gray-400">
-                        <li>Vai su <span class="text-white font-medium">console.firebase.google.com</span> e crea un progetto gratuito.</li>
-                        <li>Attiva <span class="text-white font-medium">Authentication &rarr; Accesso anonimo</span> e <span class="text-white font-medium">Firestore Database</span> (modalità test).</li>
-                        <li>Nelle impostazioni progetto aggiungi un'app Web e incolla qui sotto l'oggetto <code class="text-barber-gold">firebaseConfig</code>.</li>
-                    </ol>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Configurazione Firebase (JSON o snippet JS):</label>
-                    <textarea id="custom-firebase-config-input" rows="5"
-                        placeholder='{"apiKey": "AIzaSy...", "authDomain": "...", "projectId": "...", "appId": "..."}'
-                        class="w-full bg-barber-dark border border-barber-border rounded-xl p-3 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-barber-gold transition"></textarea>
-                </div>
-
-                <div id="shareable-cloud-link-box" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 space-y-2">
-                    <p class="font-semibold text-emerald-400">Link Diretto Condivisibile (per tutti i dispositivi):</p>
-                    <p class="text-[11px] text-gray-300">Invia questo link ai clienti o aprilo sul tuo telefono: collega automaticamente il database senza dover reinserire nulla.</p>
-                    <div class="flex items-center gap-2">
-                        <input type="text" id="shareable-cloud-link-input" readonly
-                            class="flex-1 bg-barber-dark border border-barber-border rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-gray-200">
-                        <button type="button" onclick="copyShareableCloudLink()"
-                            class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-xs shrink-0">
-                            Copia Link
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 mt-6 pt-4 border-t border-barber-border">
-                <button type="button" onclick="clearCustomFirebaseConfig()"
-                    class="px-3 py-2 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/10 transition">
-                    Rimuovi Configurazione
-                </button>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="closeCloudConfigModal()"
-                        class="px-4 py-2 rounded-xl text-xs font-medium bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border transition">
-                        Chiudi
-                    </button>
-                    <button type="button" onclick="saveCustomFirebaseConfig()"
-                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-barber-gold hover:bg-barber-goldHover text-black transition">
-                        Salva e Connetti
+                    <button type="button" onclick="testNtfyNotification()" title="Invia notifica di prova su iPhone"
+                        class="px-2.5 py-2 bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border font-semibold text-xs rounded-xl transition">
+                        Test
                     </button>
                 </div>
             </div>
@@ -762,6 +444,7 @@
         };
         let selectedClientServiceKey = 'taglio';
         let ownerPin = '1234';
+        let ownerNtfyTopic = '';
         let isOwnerAuthenticated = false;
         let logoClickCount = 0;
         let logoClickTimer = null;
@@ -846,6 +529,18 @@
             return (h * 60) + (m || 0);
         }
 
+        function isSlotOccupied(dateStr, timeStr, durationMin = 45) {
+            const slotStart = timeToMinutes(timeStr);
+            const slotEnd = slotStart + (Number(durationMin) || 45);
+            return bookings.some(b => {
+                if (b.date !== dateStr) return false;
+                if (b.status === 'rejected' || b.status === 'cancelled') return false;
+                const bStart = timeToMinutes(b.time);
+                const bEnd = bStart + (Number(b.duration) || 45);
+                return slotStart < bEnd && slotEnd > bStart;
+            });
+        }
+
         function showToast(message) {
             const toast = document.getElementById('toast');
             const msgEl = document.getElementById('toast-message');
@@ -925,7 +620,7 @@
             showToast('Area Titolare bloccata.');
         };
 
-        document.getElementById('owner-pin-form').addEventListener('submit', (e) => {
+        document.getElementById('owner-pin-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             const entered = document.getElementById('owner-pin-input').value.trim();
             if (entered === ownerPin) {
@@ -951,33 +646,41 @@
         };
 
         // =====================================================================
-        // NAVIGAZIONE TRA VISTA CLIENTI E AREA TITOLARE
+        // NOTIFICHE PUSH ESTERNE SU iPHONE / ANDROID (ntfy.sh)
         // =====================================================================
-        window.switchMode = function(mode) {
-            if (mode === 'owner' && !isOwnerAuthenticated) {
-                openOwnerPinModal();
+        window.saveNtfyTopic = async function() {
+            const input = document.getElementById('owner-ntfy-topic-input');
+            const cleanTopic = (input ? input.value : '').trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9_-]/g, '');
+            ownerNtfyTopic = cleanTopic;
+            if (input) input.value = cleanTopic;
+            await saveSettingsToCloud();
+            showToast(cleanTopic ? `Canale push "${cleanTopic}" salvato!` : 'Notifiche ntfy.sh disattivate.');
+        };
+
+        async function sendOwnerNtfyPush(title, message) {
+            if (!ownerNtfyTopic) return;
+            try {
+                await fetch(`https://ntfy.sh/${encodeURIComponent(ownerNtfyTopic)}`, {
+                    method: 'POST',
+                    headers: {
+                        'Title': title,
+                        'Priority': 'high',
+                        'Tags': 'scissors,calendar'
+                    },
+                    body: message
+                });
+            } catch (err) {
+                console.warn('Errore invio notifica ntfy:', err);
+            }
+        }
+
+        window.testNtfyNotification = async function() {
+            if (!ownerNtfyTopic) {
+                showToast('Prima scrivi un nome canale e clicca "Salva Push".');
                 return;
             }
-            const clientView = document.getElementById('client-view');
-            const ownerView = document.getElementById('owner-view');
-            const btnClient = document.getElementById('btn-mode-client');
-            const btnOwner = document.getElementById('btn-mode-owner');
-
-            if (mode === 'owner') {
-                clientView.classList.add('hidden');
-                ownerView.classList.remove('hidden');
-                btnOwner.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow';
-                btnClient.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white';
-                renderOwnerDashboard();
-            } else {
-                ownerView.classList.add('hidden');
-                clientView.classList.remove('hidden');
-                btnClient.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow';
-                btnOwner.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white';
-                renderClientTimeSlots();
-                renderClientMyBookings();
-            }
-            lucide.createIcons();
+            await sendOwnerNtfyPush('Test Ame Barber Shop', 'Le notifiche ad app chiusa su iPhone funzionano!');
+            showToast('Notifica di test inviata al canale ' + ownerNtfyTopic);
         };
 
         // =====================================================================
@@ -1217,7 +920,7 @@
             }
         };
 
-        document.getElementById('confirm-client-cancel-btn').addEventListener('click', async () => {
+        document.getElementById('confirm-client-cancel-btn')?.addEventListener('click', async () => {
             if (!clientBookingToCancelId) return;
             const id = clientBookingToCancelId;
             closeClientCancelModal();
@@ -1296,6 +999,7 @@
                         prices: servicePrices,
                         weeklyTimeSlots: weeklyTimeSlots,
                         ownerPin: ownerPin,
+                        ownerNtfyTopic: ownerNtfyTopic,
                         updatedAt: new Date().toISOString()
                     }, { merge: true });
                 } catch (err) {
@@ -1309,19 +1013,19 @@
         }
 
         // =====================================================================
-        // GESTIONE FASCE ORARIE & DISPONIBILITÀ (CLIENTE E TITOLARE)
-        // =====================================================================
-        function isSlotOccupied(dateStr, slotTime, slotDuration) {
-            const slotStart = timeToMinutes(slotTime);
-            const slotEnd = slotStart + (slotDuration || 45);
-            return bookings.some(b => {
-                if (b.date !== dateStr) return false;
-                if (b.status === 'rejected' || b.status === 'cancelled') return false;
-                const bStart = timeToMinutes(b.time);
-                const bEnd = bStart + (Number(b.duration) || 45);
-                return slotStart < bEnd && slotEnd > bStart;
-            });
-        }
+        document.getElementById('confirm-client-cancel-btn')?.addEventListener('click', async () => {
+            if (!clientBookingToCancelId) return;
+            const id = clientBookingToCancelId;
+            const cancelledBooking = bookings.find(b => b.id === id);
+            closeClientCancelModal();
+            await window.updateBookingStatus(id, 'cancelled', true);
+            if (cancelledBooking) {
+                sendOwnerNtfyPush(
+                    'Prenotazione Annullata',
+                    `${cancelledBooking.clientName} ha annullato il ${cancelledBooking.date} alle ${cancelledBooking.time}.`
+                );
+            }
+        });
 
         function renderClientTimeSlots() {
             const dateInput = document.getElementById('client-date');
@@ -1835,7 +1539,7 @@
             modal.classList.remove('flex');
         };
 
-        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+        document.getElementById('confirm-delete-btn')?.addEventListener('click', async () => {
             if (!bookingToDeleteId) return;
             const id = bookingToDeleteId;
             closeDeleteModal();
@@ -1896,6 +1600,12 @@
             const savedId = await saveBookingRecord(newBooking);
             if (!savedId) return;
 
+            // Invia subito la notifica push ad app chiusa sul telefono del Titolare
+            sendOwnerNtfyPush(
+                'Nuova Richiesta Online!',
+                `${nameVal} (${phoneVal}) ha richiesto ${chosenService.name} il ${dateVal} alle ${timeVal}.`
+            );
+
             clientKnownPhone = phoneVal;
             const lookupInput = document.getElementById('client-lookup-phone');
             if (lookupInput && !lookupInput.value) {
@@ -1923,7 +1633,7 @@
         });
 
         // Submit Form Prenotazione Manuale Titolare
-        document.getElementById('owner-booking-form').addEventListener('submit', async (e) => {
+        document.getElementById('owner-booking-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const nameVal = document.getElementById('owner-client-name').value.trim();
             const phoneVal = document.getElementById('owner-client-phone').value.trim();
@@ -1960,10 +1670,10 @@
         });
 
         // Listener controlli interfaccia
-        document.getElementById('client-date').addEventListener('change', renderClientTimeSlots);
-        document.getElementById('client-lookup-phone').addEventListener('input', renderClientMyBookings);
-        document.getElementById('owner-filter-date').addEventListener('change', renderOwnerDashboard);
-        document.getElementById('owner-search').addEventListener('input', renderOwnerDashboard);
+        document.getElementById('client-date')?.addEventListener('change', renderClientTimeSlots);
+        document.getElementById('client-lookup-phone')?.addEventListener('input', renderClientMyBookings);
+        document.getElementById('owner-filter-date')?.addEventListener('change', renderOwnerDashboard);
+        document.getElementById('owner-search')?.addEventListener('input', renderOwnerDashboard);
 
         function updateCloudStatusIndicator(connected, customMsg = '') {
             isCloudConnected = connected;
@@ -2112,10 +1822,15 @@
 
         async function initApp() {
             const today = getTodayString();
-            document.getElementById('client-date').value = today;
-            document.getElementById('client-date').min = today;
-            document.getElementById('owner-date').value = today;
-            document.getElementById('owner-filter-date').value = today;
+            const clientDateEl = document.getElementById('client-date');
+            if (clientDateEl) {
+                clientDateEl.value = today;
+                clientDateEl.min = today;
+            }
+            const ownerDateEl = document.getElementById('owner-date');
+            if (ownerDateEl) ownerDateEl.value = today;
+            const ownerFilterDateEl = document.getElementById('owner-filter-date');
+            if (ownerFilterDateEl) ownerFilterDateEl.value = today;
 
             if (sessionStorage.getItem('ame_barber_owner_auth') === '1') {
                 unlockOwnerUI(false);
@@ -2178,6 +1893,11 @@
                                 servicePrices.taglio = data.price;
                             }
                             if (typeof data.ownerPin === 'string' && data.ownerPin.length >= 4) ownerPin = data.ownerPin;
+                            if (typeof data.ownerNtfyTopic === 'string') {
+                                ownerNtfyTopic = data.ownerNtfyTopic;
+                                const ntfyIn = document.getElementById('owner-ntfy-topic-input');
+                                if (ntfyIn && document.activeElement !== ntfyIn) ntfyIn.value = ownerNtfyTopic;
+                            }
                             if (data.weeklyTimeSlots && typeof data.weeklyTimeSlots === 'object') {
                                 weeklyTimeSlots = { ...generateDefaultWeeklySchedule(), ...data.weeklyTimeSlots };
                             }
