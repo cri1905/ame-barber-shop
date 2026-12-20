@@ -896,30 +896,49 @@
             showToast(cleanTopic ? `Canale push "${cleanTopic}" salvato!` : 'Notifiche ntfy.sh disattivate.');
         };
 
-        async function sendOwnerNtfyPush(title, message) {
-            if (!ownerNtfyTopic) return;
+        async function sendOwnerNtfyPush(title, message, explicitTopic = '') {
+            const topic = (explicitTopic || ownerNtfyTopic || '').trim();
+            if (!topic) return false;
             try {
-                await fetch(`https://ntfy.sh/${encodeURIComponent(ownerNtfyTopic)}`, {
+                const params = new URLSearchParams({
+                    title: title,
+                    priority: 'high',
+                    tags: 'scissors,calendar'
+                });
+                const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${params.toString()}`, {
                     method: 'POST',
-                    headers: {
-                        'Title': title,
-                        'Priority': 'high',
-                        'Tags': 'scissors,calendar'
-                    },
                     body: message
                 });
+                return res.ok;
             } catch (err) {
                 console.warn('Errore invio notifica ntfy:', err);
+                return false;
             }
         }
 
         window.testNtfyNotification = async function() {
-            if (!ownerNtfyTopic) {
-                showToast('Prima scrivi un nome canale e clicca "Salva Push".');
+            const input = document.getElementById('owner-ntfy-topic-input');
+            const typedTopic = (input ? input.value : '').trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9_-]/g, '');
+            const topicToUse = typedTopic || ownerNtfyTopic;
+
+            if (!topicToUse) {
+                showToast('Scrivi prima il nome del canale ntfy (es. amebarber-1234).');
                 return;
             }
-            await sendOwnerNtfyPush('Test Ame Barber Shop', 'Le notifiche ad app chiusa su iPhone funzionano!');
-            showToast('Notifica di test inviata al canale ' + ownerNtfyTopic);
+
+            if (typedTopic && typedTopic !== ownerNtfyTopic) {
+                ownerNtfyTopic = typedTopic;
+                if (input) input.value = typedTopic;
+                await saveSettingsToCloud();
+            }
+
+            showToast('Invio notifica di test in corso...');
+            const ok = await sendOwnerNtfyPush('Test Ame Barber Shop', 'Le notifiche ad app chiusa su iPhone funzionano!', topicToUse);
+            if (ok) {
+                showToast(`Notifica inviata al canale "${topicToUse}"! Controlla l'app ntfy.`);
+            } else {
+                showToast('Errore invio su ntfy.sh: controlla la connessione o il nome del canale.');
+            }
         };
 
         // =====================================================================
