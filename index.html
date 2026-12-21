@@ -907,10 +907,17 @@
                     tags: 'scissors,calendar'
                 });
                 const url = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}&_t=${Date.now()}`;
-                // Usa Image ping: bypassa tutti i blocchi CORS di Safari/iPhone e funziona come un link diretto
-                const img = new Image();
-                img.src = url;
-                // Fallback silenzioso con fetch no-cors
+
+                // Metodo 1: iframe nascosto (si comporta come aprire il link nella barra di Safari)
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                iframe.src = url;
+                document.body.appendChild(iframe);
+                setTimeout(() => {
+                    try { document.body.removeChild(iframe); } catch (e) {}
+                }, 4000);
+
+                // Metodo 2: fallback silenzioso con fetch no-cors
                 fetch(url, { method: 'GET', mode: 'no-cors', keepalive: true }).catch(() => {});
                 return true;
             } catch (err) {
@@ -935,12 +942,19 @@
                 saveSettingsToCloud().catch(() => {});
             }
 
+            const params = new URLSearchParams({
+                message: 'Le notifiche ad app chiusa su iPhone funzionano!',
+                title: 'Test Ame Barber Shop',
+                priority: 'high',
+                tags: 'scissors,calendar'
+            });
+            const directUrl = `https://ntfy.sh/${encodeURIComponent(topicToUse)}/publish?${params.toString()}&_t=${Date.now()}`;
+
             showToast(`Invio test su "${topicToUse}"...`);
+            // Per il test manuale apriamo la stessa richiesta diretta che hai già verificato funzionare
             const ok = await sendOwnerNtfyPush('Test Ame Barber Shop', 'Le notifiche ad app chiusa su iPhone funzionano!', topicToUse);
-            if (ok) {
-                showToast(`Inviato a ntfy.sh/${topicToUse}! Controlla l'app ntfy.`);
-            } else {
-                showToast('Errore di rete durante l\'invio su ntfy.sh.');
+            if (!ok) {
+                window.open(directUrl, '_blank', 'noopener,noreferrer');
             }
         };
 
