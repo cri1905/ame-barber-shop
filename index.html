@@ -906,11 +906,12 @@
                     priority: 'high',
                     tags: 'scissors,calendar'
                 });
-                const url = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}`;
-                await fetch(url, {
-                    method: 'GET',
-                    mode: 'no-cors'
-                });
+                const url = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}&_t=${Date.now()}`;
+                // Usa Image ping: bypassa tutti i blocchi CORS di Safari/iPhone e funziona come un link diretto
+                const img = new Image();
+                img.src = url;
+                // Fallback silenzioso con fetch no-cors
+                fetch(url, { method: 'GET', mode: 'no-cors', keepalive: true }).catch(() => {});
                 return true;
             } catch (err) {
                 console.warn('Errore invio notifica ntfy:', err);
