@@ -347,22 +347,22 @@
                     </div>
                     <button type="button" onclick="saveOwnerPin()"
                         class="px-3 py-2 bg-barber-dark hover:bg-gray-800 text-barber-gold border border-barber-gold/30 font-semibold text-xs rounded-xl transition">
-                        Cambia PIN
-                    </button>
-                </div>
-
-                <!-- Canale Notifiche Push iPhone (ntfy.sh) -->
-                <div class="flex items-center gap-2 pl-0 sm:pl-3 sm:border-l border-barber-border">
-                    <div class="relative w-36">
-                        <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-barber-gold absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="owner-ntfy-topic-input" placeholder="Canale ntfy.sh"
+                <!-- Notifiche Push Telegram (iPhone / Android sempre attive) -->
+                <div class="flex flex-wrap items-center gap-2 pl-0 sm:pl-3 sm:border-l border-barber-border">
+                    <div class="relative w-40">
+                        <i data-lucide="send" class="w-3.5 h-3.5 text-barber-gold absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="owner-tg-token-input" placeholder="Bot Token Telegram"
                             class="w-full bg-barber-dark border border-barber-border rounded-xl pl-8 pr-2 py-2 text-xs font-bold text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
                     </div>
-                    <button type="button" onclick="saveNtfyTopic()"
+                    <div class="relative w-28">
+                        <input type="text" id="owner-tg-chatid-input" placeholder="Chat ID"
+                            class="w-full bg-barber-dark border border-barber-border rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder-gray-500 focus:outline-none focus:border-barber-gold transition">
+                    </div>
+                    <button type="button" onclick="saveTelegramConfig()"
                         class="px-3 py-2 bg-barber-dark hover:bg-gray-800 text-emerald-400 border border-emerald-500/30 font-semibold text-xs rounded-xl transition">
-                        Salva Push
+                        Salva Bot
                     </button>
-                    <button type="button" onclick="testNtfyNotification()" title="Invia notifica di prova su iPhone"
+                    <button type="button" onclick="testTelegramNotification()" title="Invia notifica di prova su Telegram"
                         class="px-2.5 py-2 bg-barber-dark hover:bg-gray-800 text-gray-300 border border-barber-border font-semibold text-xs rounded-xl transition">
                         Test
                     </button>
@@ -662,7 +662,8 @@
         };
         let selectedClientServiceKey = 'taglio';
         let ownerPin = '1234';
-        let ownerNtfyTopic = '';
+        let ownerTgToken = '';
+        let ownerTgChatId = '';
         let isOwnerAuthenticated = false;
         let logoClickCount = 0;
         let logoClickTimer = null;
@@ -719,231 +720,67 @@
         let weeklyTimeSlots = generateDefaultWeeklySchedule();
 
         // =====================================================================
-        // FUNZIONI DI UTILITÀ
+        // NOTIFICHE PUSH ESTERNE SU iPHONE / ANDROID (TELEGRAM BOT)
         // =====================================================================
-        function getTodayString() {
-            const d = new Date();
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        }
-
-        function getDayOfWeekFromDateStr(dateStr) {
-            if (!dateStr) return new Date().getDay();
-            const [y, m, d] = dateStr.split('-').map(Number);
-            return new Date(y, m - 1, d).getDay();
-        }
-
-        function getSlotsForDate(dateStr) {
-            const dow = getDayOfWeekFromDateStr(dateStr);
-            const list = weeklyTimeSlots[dow];
-            return Array.isArray(list) ? list : [];
-        }
-
-        function timeToMinutes(timeStr) {
-            if (!timeStr) return 0;
-            const [h, m] = timeStr.split(':').map(Number);
-            return (h * 60) + (m || 0);
-        }
-
-        function isSlotOccupied(dateStr, timeStr, durationMin = 45) {
-            const slotStart = timeToMinutes(timeStr);
-            const slotEnd = slotStart + (Number(durationMin) || 45);
-            return bookings.some(b => {
-                if (b.date !== dateStr) return false;
-                if (b.status === 'rejected' || b.status === 'cancelled') return false;
-                const bStart = timeToMinutes(b.time);
-                const bEnd = bStart + (Number(b.duration) || 45);
-                return slotStart < bEnd && slotEnd > bStart;
-            });
-        }
-
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            const msgEl = document.getElementById('toast-message');
-            if (!toast || !msgEl) return;
-            msgEl.textContent = message;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            if (toastTimeout) clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 4000);
-        }
-
-        // =====================================================================
-        // SICUREZZA ACCESSO AREA TITOLARE (PIN)
-        // =====================================================================
-        window.switchMode = function(mode) {
-            const clientView = document.getElementById('client-view');
-            const ownerView = document.getElementById('owner-view');
-            const btnClient = document.getElementById('btn-mode-client');
-            const btnOwner = document.getElementById('btn-mode-owner');
-
-            if (mode === 'owner' && isOwnerAuthenticated) {
-                if (clientView) clientView.classList.add('hidden');
-                if (ownerView) ownerView.classList.remove('hidden');
-                if (btnOwner) btnOwner.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow';
-                if (btnClient) btnClient.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white';
-                renderOwnerDashboard();
-            } else {
-                if (ownerView) ownerView.classList.add('hidden');
-                if (clientView) clientView.classList.remove('hidden');
-                if (btnClient) btnClient.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow';
-                if (btnOwner) btnOwner.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white';
-            }
-            lucide.createIcons();
-        };
-
-        window.handleLogoSecretClick = function() {
-            logoClickCount++;
-            if (logoClickTimer) clearTimeout(logoClickTimer);
-            logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 800);
-            if (logoClickCount >= 2) {
-                logoClickCount = 0;
-                if (isOwnerAuthenticated) {
-                    switchMode('owner');
-                } else {
-                    openOwnerPinModal();
-                }
-            }
-        };
-
-        window.openOwnerPinModal = function() {
-            const modal = document.getElementById('owner-pin-modal');
-            const input = document.getElementById('owner-pin-input');
-            const err = document.getElementById('owner-pin-error');
-            if (input) input.value = '';
-            if (err) err.classList.add('hidden');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                setTimeout(() => input && input.focus(), 50);
-            }
-        };
-
-        window.closeOwnerPinModal = function() {
-            const modal = document.getElementById('owner-pin-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-        };
-
-        function unlockOwnerUI(switchToOwnerView = true) {
-            isOwnerAuthenticated = true;
-            sessionStorage.setItem('ame_barber_owner_auth', '1');
-            const lockBtn = document.getElementById('btn-owner-lock');
-            const navControls = document.getElementById('owner-nav-controls');
-            if (lockBtn) lockBtn.classList.add('hidden');
-            if (navControls) {
-                navControls.classList.remove('hidden');
-                navControls.classList.add('flex');
-            }
-            if (switchToOwnerView) {
-                switchMode('owner');
-            }
-        }
-
-        window.logoutOwner = function() {
-            isOwnerAuthenticated = false;
-            sessionStorage.removeItem('ame_barber_owner_auth');
-            const lockBtn = document.getElementById('btn-owner-lock');
-            const navControls = document.getElementById('owner-nav-controls');
-            if (lockBtn) lockBtn.classList.remove('hidden');
-            if (navControls) {
-                navControls.classList.add('hidden');
-                navControls.classList.remove('flex');
-            }
-            switchMode('client');
-            showToast('Area Titolare bloccata.');
-        };
-
-        document.getElementById('owner-pin-form')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const entered = document.getElementById('owner-pin-input').value.trim();
-            if (entered === ownerPin) {
-                closeOwnerPinModal();
-                unlockOwnerUI(true);
-                showToast('Accesso Area Titolare effettuato.');
-            } else {
-                document.getElementById('owner-pin-error').classList.remove('hidden');
-            }
-        });
-
-        window.saveOwnerPin = async function() {
-            const newPinInput = document.getElementById('owner-new-pin-input');
-            const newPin = newPinInput ? newPinInput.value.trim() : '';
-            if (newPin.length < 4) {
-                showToast('Il nuovo PIN deve avere almeno 4 caratteri.');
-                return;
-            }
-            ownerPin = newPin;
-            newPinInput.value = '';
+        window.saveTelegramConfig = async function() {
+            const tokenIn = document.getElementById('owner-tg-token-input');
+            const chatIn = document.getElementById('owner-tg-chatid-input');
+            ownerTgToken = (tokenIn ? tokenIn.value : '').trim();
+            ownerTgChatId = (chatIn ? chatIn.value : '').trim();
             await saveSettingsToCloud();
-            showToast('Nuovo PIN titolare salvato!');
+            showToast(ownerTgToken && ownerTgChatId ? 'Notifiche Telegram salvate!' : 'Notifiche Telegram disattivate.');
         };
 
-        // =====================================================================
-        // NOTIFICHE PUSH ESTERNE SU iPHONE / ANDROID (ntfy.sh)
-        // =====================================================================
-        window.saveNtfyTopic = async function() {
-            const input = document.getElementById('owner-ntfy-topic-input');
-            const cleanTopic = (input ? input.value : '').trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9_-]/g, '');
-            ownerNtfyTopic = cleanTopic;
-            if (input) input.value = cleanTopic;
-            await saveSettingsToCloud();
-            showToast(cleanTopic ? `Canale push "${cleanTopic}" salvato!` : 'Notifiche ntfy.sh disattivate.');
-        };
-
-        async function sendOwnerNtfyPush(title, message, explicitTopic = '') {
-            const topic = (explicitTopic || ownerNtfyTopic || '').trim();
-            if (!topic) return false;
+        async function sendOwnerTelegramPush(title, message, explicitToken = '', explicitChatId = '') {
+            const token = (explicitToken || ownerTgToken || '').trim();
+            const chatId = (explicitChatId || ownerTgChatId || '').trim();
+            if (!token || !chatId) return false;
             try {
-                const params = new URLSearchParams({
-                    message: message,
-                    title: title,
-                    priority: 'high',
-                    tags: 'scissors,calendar'
+                const text = `✂️ ${title}\n${message}`;
+                const url = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: chatId,
+                        text: text
+                    })
                 });
-                const url = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}`;
-
-                // Invio silenzioso per le prenotazioni dei clienti
-                fetch(url, { method: 'GET', mode: 'no-cors', keepalive: true }).catch(() => {});
-                return url;
+                const data = await res.json();
+                return data && data.ok === true;
             } catch (err) {
-                console.warn('Errore invio notifica ntfy:', err);
+                console.warn('Errore invio notifica Telegram:', err);
                 return false;
             }
         }
 
-        window.testNtfyNotification = async function() {
-            const input = document.getElementById('owner-ntfy-topic-input');
-            const typedTopic = (input ? input.value : '').trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9_-]/g, '');
-            const topicToUse = typedTopic || ownerNtfyTopic;
+        window.testTelegramNotification = async function() {
+            const tokenIn = document.getElementById('owner-tg-token-input');
+            const chatIn = document.getElementById('owner-tg-chatid-input');
+            const typedToken = (tokenIn ? tokenIn.value : '').trim();
+            const typedChatId = (chatIn ? chatIn.value : '').trim();
 
-            if (!topicToUse) {
-                showToast('Scrivi prima il nome del canale ntfy (es. amebarber-1234).');
+            if (!typedToken || !typedChatId) {
+                showToast('Inserisci sia il Bot Token che il Chat ID di Telegram.');
                 return;
             }
 
-            if (typedTopic && typedTopic !== ownerNtfyTopic) {
-                ownerNtfyTopic = typedTopic;
-                if (input) input.value = typedTopic;
-                saveSettingsToCloud().catch(() => {});
+            ownerTgToken = typedToken;
+            ownerTgChatId = typedChatId;
+            saveSettingsToCloud().catch(() => {});
+
+            showToast('Invio test su Telegram...');
+            const ok = await sendOwnerTelegramPush(
+                'Test Ame Barber Shop',
+                'Le notifiche istantanee su Telegram funzionano! ✅',
+                typedToken,
+                typedChatId
+            );
+            if (ok) {
+                showToast('Notifica inviata su Telegram! Controlla l\'app.');
+            } else {
+                showToast('Errore: controlla che Bot Token e Chat ID siano corretti e di aver avviato il bot (/start).');
             }
-
-            const params = new URLSearchParams({
-                message: 'Le notifiche ad app chiusa su iPhone funzionano!',
-                title: 'Test Ame Barber Shop',
-                priority: 'high',
-                tags: 'scissors,calendar'
-            });
-            const directUrl = `https://ntfy.sh/${encodeURIComponent(topicToUse)}/publish?${params.toString()}`;
-
-            showToast(`Invio test su "${topicToUse}"...`);
-            // Apre direttamente il link di pubblicazione (stesso metodo già verificato su Safari)
-            window.open(directUrl, '_blank', 'noopener,noreferrer');
         };
 
         // =====================================================================
@@ -1262,7 +1099,8 @@
                         prices: servicePrices,
                         weeklyTimeSlots: weeklyTimeSlots,
                         ownerPin: ownerPin,
-                        ownerNtfyTopic: ownerNtfyTopic,
+                        ownerTgToken: ownerTgToken,
+                        ownerTgChatId: ownerTgChatId,
                         updatedAt: new Date().toISOString()
                     }, { merge: true });
                 } catch (err) {
@@ -1283,7 +1121,7 @@
             closeClientCancelModal();
             await window.updateBookingStatus(id, 'cancelled', true);
             if (cancelledBooking) {
-                sendOwnerNtfyPush(
+                sendOwnerTelegramPush(
                     'Prenotazione Annullata',
                     `${cancelledBooking.clientName} ha annullato il ${cancelledBooking.date} alle ${cancelledBooking.time}.`
                 );
@@ -1863,8 +1701,8 @@
             const savedId = await saveBookingRecord(newBooking);
             if (!savedId) return;
 
-            // Invia subito la notifica push ad app chiusa sul telefono del Titolare
-            sendOwnerNtfyPush(
+            // Invia subito la notifica push ad app chiusa sul telefono del Titolare via Telegram
+            sendOwnerTelegramPush(
                 'Nuova Richiesta Online!',
                 `${nameVal} (${phoneVal}) ha richiesto ${chosenService.name} il ${dateVal} alle ${timeVal}.`
             );
@@ -2083,6 +1921,176 @@
             setTimeout(() => window.location.reload(), 700);
         };
 
+        // =====================================================================
+        // FUNZIONI DI UTILITÀ, TOAST & ACCESSO TITOLARE
+        // =====================================================================
+        function getTodayString() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getDayOfWeekFromDateStr(dateStr) {
+            if (!dateStr) return new Date().getDay();
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d).getDay();
+        }
+
+        function timeToMinutes(timeStr) {
+            if (!timeStr) return 0;
+            const [hh, mm] = timeStr.split(':').map(Number);
+            return (hh || 0) * 60 + (mm || 0);
+        }
+
+        function getSlotsForDate(dateStr) {
+            const dow = getDayOfWeekFromDateStr(dateStr);
+            const slots = weeklyTimeSlots[dow];
+            return Array.isArray(slots) ? slots : [];
+        }
+
+        function isSlotOccupied(dateStr, timeStr, durationMin = 45) {
+            const start = timeToMinutes(timeStr);
+            const end = start + (Number(durationMin) || 45);
+            return bookings.some(b => {
+                if (b.date !== dateStr) return false;
+                if (b.status === 'rejected' || b.status === 'cancelled') return false;
+                const bStart = timeToMinutes(b.time);
+                const bEnd = bStart + (Number(b.duration) || 45);
+                return start < bEnd && end > bStart;
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+            msgEl.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3500);
+        }
+
+        window.handleLogoSecretClick = function() {
+            logoClickCount++;
+            if (logoClickTimer) clearTimeout(logoClickTimer);
+            logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 600);
+            if (logoClickCount >= 2) {
+                logoClickCount = 0;
+                if (isOwnerAuthenticated) {
+                    window.switchMode('owner');
+                } else {
+                    window.openOwnerPinModal();
+                }
+            }
+        };
+
+        window.openOwnerPinModal = function() {
+            if (isOwnerAuthenticated) {
+                window.switchMode('owner');
+                return;
+            }
+            const modal = document.getElementById('owner-pin-modal');
+            const input = document.getElementById('owner-pin-input');
+            const errEl = document.getElementById('owner-pin-error');
+            if (errEl) errEl.classList.add('hidden');
+            if (input) input.value = '';
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => input?.focus(), 50);
+            }
+        };
+
+        window.closeOwnerPinModal = function() {
+            const modal = document.getElementById('owner-pin-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        function unlockOwnerUI(switchToOwner = true) {
+            isOwnerAuthenticated = true;
+            sessionStorage.setItem('ame_barber_owner_auth', '1');
+            const lockBtn = document.getElementById('btn-owner-lock');
+            const navControls = document.getElementById('owner-nav-controls');
+            if (lockBtn) lockBtn.classList.add('hidden');
+            if (navControls) {
+                navControls.classList.remove('hidden');
+                navControls.classList.add('flex');
+            }
+            if (switchToOwner) window.switchMode('owner');
+            lucide.createIcons();
+        }
+
+        window.logoutOwner = function() {
+            isOwnerAuthenticated = false;
+            sessionStorage.removeItem('ame_barber_owner_auth');
+            const lockBtn = document.getElementById('btn-owner-lock');
+            const navControls = document.getElementById('owner-nav-controls');
+            if (lockBtn) lockBtn.classList.remove('hidden');
+            if (navControls) {
+                navControls.classList.add('hidden');
+                navControls.classList.remove('flex');
+            }
+            window.switchMode('client');
+            showToast('Uscito dall\'Area Titolare.');
+        };
+
+        window.switchMode = function(mode) {
+            const clientView = document.getElementById('client-view');
+            const ownerView = document.getElementById('owner-view');
+            const btnClient = document.getElementById('btn-mode-client');
+            const btnOwner = document.getElementById('btn-mode-owner');
+            if (mode === 'owner' && isOwnerAuthenticated) {
+                clientView?.classList.add('hidden');
+                ownerView?.classList.remove('hidden');
+                if (btnOwner) btnOwner.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow';
+                if (btnClient) btnClient.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white';
+                renderOwnerDashboard();
+            } else {
+                ownerView?.classList.add('hidden');
+                clientView?.classList.remove('hidden');
+                if (btnClient) btnClient.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-barber-gold text-black shadow';
+                if (btnOwner) btnOwner.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-400 hover:text-white';
+                renderClientTimeSlots();
+                renderClientMyBookings();
+            }
+            lucide.createIcons();
+        };
+
+        window.saveOwnerPin = async function() {
+            const input = document.getElementById('owner-new-pin-input');
+            const newPin = (input ? input.value : '').trim();
+            if (newPin.length < 4) {
+                showToast('Il PIN deve avere almeno 4 cifre.');
+                return;
+            }
+            ownerPin = newPin;
+            if (input) input.value = '';
+            await saveSettingsToCloud();
+            showToast('PIN Titolare aggiornato!');
+        };
+
+        document.getElementById('owner-pin-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('owner-pin-input');
+            const errEl = document.getElementById('owner-pin-error');
+            if ((input?.value || '').trim() === ownerPin) {
+                window.closeOwnerPinModal();
+                unlockOwnerUI(true);
+                showToast('Accesso effettuato all\'Area Titolare.');
+            } else {
+                if (errEl) errEl.classList.remove('hidden');
+            }
+        });
+
         async function initApp() {
             const today = getTodayString();
             const clientDateEl = document.getElementById('client-date');
@@ -2156,10 +2164,15 @@
                                 servicePrices.taglio = data.price;
                             }
                             if (typeof data.ownerPin === 'string' && data.ownerPin.length >= 4) ownerPin = data.ownerPin;
-                            if (typeof data.ownerNtfyTopic === 'string') {
-                                ownerNtfyTopic = data.ownerNtfyTopic;
-                                const ntfyIn = document.getElementById('owner-ntfy-topic-input');
-                                if (ntfyIn && document.activeElement !== ntfyIn) ntfyIn.value = ownerNtfyTopic;
+                            if (typeof data.ownerTgToken === 'string') {
+                                ownerTgToken = data.ownerTgToken;
+                                const tgTokenIn = document.getElementById('owner-tg-token-input');
+                                if (tgTokenIn && document.activeElement !== tgTokenIn) tgTokenIn.value = ownerTgToken;
+                            }
+                            if (typeof data.ownerTgChatId === 'string') {
+                                ownerTgChatId = data.ownerTgChatId;
+                                const tgChatIn = document.getElementById('owner-tg-chatid-input');
+                                if (tgChatIn && document.activeElement !== tgChatIn) tgChatIn.value = ownerTgChatId;
                             }
                             if (data.weeklyTimeSlots && typeof data.weeklyTimeSlots === 'object') {
                                 weeklyTimeSlots = { ...generateDefaultWeeklySchedule(), ...data.weeklyTimeSlots };
