@@ -901,15 +901,17 @@
             if (!topic) return false;
             try {
                 const params = new URLSearchParams({
+                    message: message,
                     title: title,
                     priority: 'high',
                     tags: 'scissors,calendar'
                 });
-                const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${params.toString()}`, {
-                    method: 'POST',
-                    body: message
+                const url = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}`;
+                await fetch(url, {
+                    method: 'GET',
+                    mode: 'no-cors'
                 });
-                return res.ok;
+                return true;
             } catch (err) {
                 console.warn('Errore invio notifica ntfy:', err);
                 return false;
@@ -929,15 +931,15 @@
             if (typedTopic && typedTopic !== ownerNtfyTopic) {
                 ownerNtfyTopic = typedTopic;
                 if (input) input.value = typedTopic;
-                await saveSettingsToCloud();
+                saveSettingsToCloud().catch(() => {});
             }
 
-            showToast('Invio notifica di test in corso...');
+            showToast(`Invio test su "${topicToUse}"...`);
             const ok = await sendOwnerNtfyPush('Test Ame Barber Shop', 'Le notifiche ad app chiusa su iPhone funzionano!', topicToUse);
             if (ok) {
-                showToast(`Notifica inviata al canale "${topicToUse}"! Controlla l'app ntfy.`);
+                showToast(`Inviato a ntfy.sh/${topicToUse}! Controlla l'app ntfy.`);
             } else {
-                showToast('Errore invio su ntfy.sh: controlla la connessione o il nome del canale.');
+                showToast('Errore di rete durante l\'invio su ntfy.sh.');
             }
         };
 
