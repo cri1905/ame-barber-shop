@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#d4af37">
+    <meta name="theme-color" content="#00a3ff">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ame Barber">
@@ -27,8 +27,8 @@
                                 dark: '#0f1115',
                                 card: '#181b22',
                                 border: '#262b36',
-                                gold: '#d4af37',
-                                goldHover: '#e5c148',
+                                gold: '#00a3ff',
+                                goldHover: '#33bbff',
                             }
                         }
                     }
@@ -51,7 +51,7 @@
             <!-- Brand (clic sull'icona per accesso rapido titolare) -->
             <div class="flex items-center gap-3">
                 <button type="button" onclick="handleLogoSecretClick()" title="Ame Barber Shop"
-                    class="w-32 h-14 sm:w-40 sm:h-16 shrink-0 rounded-xl overflow-hidden bg-black border border-barber-border flex items-center justify-center text-black shadow-lg shadow-amber-500/20 focus:outline-none">
+                    class="w-32 h-14 sm:w-40 sm:h-16 shrink-0 rounded-xl overflow-hidden bg-black border border-barber-border flex items-center justify-center text-black shadow-lg shadow-sky-500/20 focus:outline-none">
                     <img src="./logo.jpg" alt="AME BARBER" class="w-full h-full object-contain bg-black scale-[1.7]">
                 </button>
                 <div>
@@ -135,6 +135,21 @@
             <p class="text-sm text-gray-400 max-w-md mx-auto">Seleziona giorno e orario libero e conferma la tua poltrona da Ame Barber Shop.</p>
         </div>
 
+        <!-- Galleria Foto Tagli -->
+        <section id="galleria-tagli" class="mb-8 bg-barber-card border border-barber-border rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-barber-border">
+                <i data-lucide="scissors" class="w-5 h-5 text-barber-gold"></i>
+                <h3 class="text-base font-bold text-white">I miei tagli</h3>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <img src="taglio-1.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
+                <img src="taglio-2.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
+                <img src="taglio-3.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
+                <img src="taglio-4.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
+                <img src="taglio-5.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
+            </div>
+        </section>
+
         <!-- Sezione Le Tue Prenotazioni (Stato in tempo reale e Annullamento Cliente) -->
         <div id="client-my-bookings-section" class="mb-8 bg-barber-card border border-barber-border rounded-2xl p-5 sm:p-6 shadow-xl">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-barber-border">
@@ -170,7 +185,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="client-service-options">
                         <!-- Opzione 1: Taglio fresco -->
                         <button type="button" id="service-card-taglio" onclick="selectClientService('taglio')"
-                            class="text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-amber-500/10">
+                            class="text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-sky-500/10">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 rounded-xl bg-barber-gold/15 text-barber-gold flex items-center justify-center shrink-0">
                                     <i data-lucide="scissors" class="w-5 h-5"></i>
@@ -257,7 +272,7 @@
 
                 <!-- Bottone Invio Prenotazione -->
                 <button type="submit" id="client-submit-btn"
-                    class="w-full bg-barber-gold hover:bg-barber-goldHover text-black font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-amber-500/15 transition transform active:scale-[0.99] flex items-center justify-center gap-2 text-base">
+                    class="w-full bg-barber-gold hover:bg-barber-goldHover text-black font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-sky-500/15 transition transform active:scale-[0.99] flex items-center justify-center gap-2 text-base">
                     <i data-lucide="check-circle" class="w-5 h-5"></i>
                     <span>Conferma Prenotazione</span>
                 </button>
@@ -265,12 +280,12 @@
         </div>
 
         <!-- Schermata di Conferma Avvenuta Prenotazione Cliente -->
-        <div id="client-success-card" class="hidden bg-barber-card border border-amber-500/30 rounded-2xl p-8 text-center shadow-2xl">
-            <div class="w-16 h-16 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto mb-4 border border-amber-500/30">
+        <div id="client-success-card" class="hidden bg-barber-card border border-sky-500/30 rounded-2xl p-8 text-center shadow-2xl">
+            <div class="w-16 h-16 rounded-full bg-sky-500/15 text-sky-400 flex items-center justify-center mx-auto mb-4 border border-sky-500/30">
                 <i data-lucide="clock" class="w-9 h-9"></i>
             </div>
             <h3 class="font-serif text-2xl font-bold text-white mb-2">Richiesta Inviata!</h3>
-            <p class="text-sm text-gray-400 mb-6">La tua richiesta è <strong class="text-amber-400">in attesa di conferma</strong> dal titolare di <strong class="text-barber-gold">Ame Barber Shop</strong>. Riceverai una notifica push non appena verrà approvata.</p>
+            <p class="text-sm text-gray-400 mb-6">La tua richiesta è <strong class="text-sky-400">in attesa di conferma</strong> dal titolare di <strong class="text-barber-gold">Ame Barber Shop</strong>. Riceverai una notifica push non appena verrà approvata.</p>
             
             <div id="client-receipt-details" class="bg-barber-dark border border-barber-border rounded-xl p-5 max-w-md mx-auto text-left space-y-2.5 mb-6 text-sm">
                 <!-- Riepilogo inserito via JS -->
@@ -291,7 +306,7 @@
         <!-- Barra Stato Sincronizzazione Multi-Dispositivo -->
         <div id="cloud-sync-bar" class="mb-4 px-4 py-2.5 rounded-xl bg-barber-card border border-barber-border flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2">
-                <span id="cloud-sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="cloud-sync-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
                 <span id="cloud-sync-text" class="text-gray-300 font-medium">Connessione al cloud multi-dispositivo in corso...</span>
             </div>
             <div class="flex items-center gap-2">
@@ -387,18 +402,18 @@
         </div>
 
         <!-- Sezione Dedicata: Tutte le Prenotazioni in Attesa di Conferma -->
-        <section id="owner-pending-section" class="hidden mb-6 bg-amber-500/10 border border-amber-500/35 rounded-2xl p-4 sm:p-5 shadow-lg">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-amber-500/20">
+        <section id="owner-pending-section" class="hidden mb-6 bg-sky-500/10 border border-sky-500/35 rounded-2xl p-4 sm:p-5 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-sky-500/20">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
                         <i data-lucide="clock" class="w-5 h-5"></i>
                     </div>
                     <div>
                         <h3 class="text-sm sm:text-base font-bold text-white">Richieste in Attesa di Conferma</h3>
-                        <p class="text-[11px] text-amber-200/80">Tutte le prenotazioni da approvare o rifiutare (di qualsiasi giorno). Cliccando Approva o Rifiuta si apre WhatsApp con il messaggio già pronto.</p>
+                        <p class="text-[11px] text-sky-200/80">Tutte le prenotazioni da approvare o rifiutare (di qualsiasi giorno). Cliccando Approva o Rifiuta si apre WhatsApp con il messaggio già pronto.</p>
                     </div>
                 </div>
-                <span id="owner-pending-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-black shrink-0">
+                <span id="owner-pending-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500 text-black shrink-0">
                     0 in attesa
                 </span>
             </div>
@@ -995,7 +1010,7 @@
                     ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30">Rifiutata</span>`
                     : b.status === 'cancelled'
                     ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-700/60 text-gray-400 border border-gray-600">Annullata</span>`
-                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">In attesa di conferma</span>`;
+                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">In attesa di conferma</span>`;
 
                 const canCancel = b.status === 'pending' || b.status === 'confirmed';
 
@@ -1060,12 +1075,12 @@
 
             if (cardTaglio && cardBarba) {
                 if (selectedClientServiceKey === 'taglio') {
-                    cardTaglio.className = 'text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-amber-500/10';
+                    cardTaglio.className = 'text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-sky-500/10';
                     cardBarba.className = 'text-left bg-barber-dark border border-barber-border hover:border-barber-gold/50 rounded-xl p-4 flex items-center justify-between transition';
                     if (priceTaglioEl) priceTaglioEl.className = 'text-xl sm:text-2xl font-bold text-barber-gold';
                     if (priceBarbaEl) priceBarbaEl.className = 'text-xl sm:text-2xl font-bold text-white';
                 } else {
-                    cardBarba.className = 'text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-amber-500/10';
+                    cardBarba.className = 'text-left bg-barber-dark border-2 border-barber-gold rounded-xl p-4 flex items-center justify-between transition shadow-md shadow-sky-500/10';
                     cardTaglio.className = 'text-left bg-barber-dark border border-barber-border hover:border-barber-gold/50 rounded-xl p-4 flex items-center justify-between transition';
                     if (priceBarbaEl) priceBarbaEl.className = 'text-xl sm:text-2xl font-bold text-barber-gold';
                     if (priceTaglioEl) priceTaglioEl.className = 'text-xl sm:text-2xl font-bold text-white';
@@ -1171,7 +1186,7 @@
 
             if (visibleSlots.length === 0) {
                 selectedInput.value = '';
-                grid.innerHTML = `<div class="col-span-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs text-center">Nessuna fascia disponibile in questo giorno (Chiuso).</div>`;
+                grid.innerHTML = `<div class="col-span-3 p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs text-center">Nessuna fascia disponibile in questo giorno (Chiuso).</div>`;
                 return;
             }
 
@@ -1459,7 +1474,7 @@
                     ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30">Rifiutato</span>`
                     : b.status === 'cancelled'
                     ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-700/60 text-gray-400 border border-gray-600">Annullato dal cliente</span>`
-                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse">In attesa di approvazione</span>`;
+                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30 animate-pulse">In attesa di approvazione</span>`;
 
                 const sourceBadge = b.source === 'online'
                     ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-purple-500/15 text-purple-300 border border-purple-500/25">Online</span>`
@@ -1556,11 +1571,11 @@
             section.classList.remove('hidden');
             listEl.innerHTML = pendingAll.map(b => {
                 return `
-                    <div class="bg-barber-card border border-amber-500/35 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow">
+                    <div class="bg-barber-card border border-sky-500/35 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
                                 <h4 class="text-sm font-bold text-white truncate">${b.clientName}</h4>
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">${b.date}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">${b.date}</span>
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-barber-gold/15 text-barber-gold border border-barber-gold/30">${b.time}</span>
                             </div>
                             <p class="text-xs text-gray-300 mt-1">
@@ -1824,7 +1839,7 @@
                 <div class="flex justify-between"><span class="text-gray-400">Servizio:</span><span class="font-semibold text-white">${chosenService.name}</span></div>
                 <div class="flex justify-between"><span class="text-gray-400">Data e Ora:</span><span class="font-semibold text-barber-gold">${dateVal} alle ${timeVal}</span></div>
                 <div class="flex justify-between"><span class="text-gray-400">Durata:</span><span class="text-gray-200">${slotDuration} minuti</span></div>
-                <div class="flex justify-between"><span class="text-gray-400">Stato:</span><span class="font-semibold text-amber-400">In attesa di conferma</span></div>
+                <div class="flex justify-between"><span class="text-gray-400">Stato:</span><span class="font-semibold text-sky-400">In attesa di conferma</span></div>
                 <div class="flex justify-between pt-2 border-t border-barber-border"><span class="text-gray-400">Totale stimato:</span><span class="font-bold text-barber-gold">€${chosenPrice}</span></div>
             `;
 
