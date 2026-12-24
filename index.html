@@ -103,7 +103,7 @@
     <main id="client-view" class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         
         <!-- Banner Attivazione Notifiche Push & Promemoria -->
-        <div id="push-permission-banner" class="mb-4 bg-barber-card border border-barber-gold/35 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+        <!-- Schede vista cliente -->         <nav id="client-tabs" role="tablist" aria-label="Sezioni" class="grid grid-cols-2 gap-2 p-1.5 mb-6 bg-barber-card border border-gray-800/80 rounded-2xl shadow-xl">             <button type="button" id="tab-prenotazioni" role="tab" aria-selected="true" onclick="showClientTab('prenotazioni')" class="py-3.5 px-3 rounded-xl bg-[#00a3ff] text-white shadow-lg font-extrabold text-sm uppercase tracking-wider transition active:scale-[0.98]">Prenotazioni</button>             <button type="button" id="tab-tagli" role="tab" aria-selected="false" onclick="showClientTab('tagli')" class="py-3.5 px-3 rounded-xl text-gray-300 font-extrabold text-sm uppercase tracking-wider transition active:scale-[0.98]">I miei tagli</button>         </nav>          <div id="push-permission-banner" class="mb-4 bg-barber-card border border-barber-gold/35 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
             <div class="flex items-start sm:items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-barber-gold/15 text-barber-gold flex items-center justify-center shrink-0">
                     <i data-lucide="bell-ring" class="w-5 h-5"></i>
@@ -136,7 +136,7 @@
         </div>
 
         <!-- Galleria Foto Tagli -->
-        <section id="galleria-tagli" class="mb-8 bg-barber-card border border-barber-border rounded-2xl p-5 sm:p-6 shadow-xl">
+        <section id="galleria-tagli" class="hidden mb-8 bg-barber-card border border-barber-border rounded-2xl p-5 sm:p-6 shadow-xl">
             <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-barber-border">
                 <i data-lucide="scissors" class="w-5 h-5 text-barber-gold"></i>
                 <h3 class="text-base font-bold text-white">I miei tagli</h3>
@@ -146,7 +146,7 @@
                 <img src="taglio-2.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
                 <img src="taglio-3.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
                 <img src="taglio-4.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
-                <img src="taglio-5.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
+                <img src="taglio-5.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">                 <img src="taglio-6.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
             </div>
         </section>
 
@@ -2323,5 +2323,5 @@
 
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
-</body>
+<script>         // Schede vista cliente: Prenotazioni / I miei tagli (mostra/nasconde, senza perdere le scelte)         function showClientTab(tab) {             var isTagli = tab === 'tagli';             var main = document.getElementById('client-view');             var gallery = document.getElementById('galleria-tagli');             if (!main || !gallery) return;             Array.prototype.forEach.call(main.children, function (el) {                 if (el.id === 'client-tabs') return;                 if (el === gallery) {                     el.classList.toggle('hidden', !isTagli);                 } else if (isTagli) {                     if (!el.classList.contains('hidden')) { el.dataset.tabHidden = '1'; el.classList.add('hidden'); }                 } else if (el.dataset.tabHidden) {                     delete el.dataset.tabHidden;                     el.classList.remove('hidden');                 }             });             [['tab-prenotazioni', !isTagli], ['tab-tagli', isTagli]].forEach(function (pair) {                 var btn = document.getElementById(pair[0]);                 if (!btn) return;                 btn.setAttribute('aria-selected', pair[1] ? 'true' : 'false');                 btn.classList.toggle('bg-[#00a3ff]', pair[1]);                 btn.classList.toggle('text-white', pair[1]);                 btn.classList.toggle('shadow-lg', pair[1]);                 btn.classList.toggle('text-gray-300', !pair[1]);             });             window.scrollTo({ top: 0, behavior: 'smooth' });         }     </script> </body>
 </html>
