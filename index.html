@@ -699,7 +699,7 @@
         let knownBookingIds = new Set();
         let isFirstBookingsLoad = true;
         let sentReminders = {};
-        let currentStatusFilter = 'all'; let ownerAgendaView = 'all'; function setOwnerAgendaView(view) { ownerAgendaView = view; const allBtn = document.getElementById('owner-view-all-btn'); const dayBtn = document.getElementById('owner-view-day-btn'); if (allBtn && dayBtn) { allBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold ' + (view === 'all' ? 'bg-barber-gold text-black' : 'bg-black/40 text-gray-300 border border-barber-border'); dayBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold ' + (view === 'day' ? 'bg-barber-gold text-black' : 'bg-black/40 text-gray-300 border border-barber-border'); } renderOwnerDashboard(); }
+        let currentStatusFilter = 'all'; let ownerAgendaView = 'all'; function setOwnerAgendaView(view) { ownerAgendaView = view; const allBtn = document.getElementById('owner-view-all-btn'); const dayBtn = document.getElementById('owner-view-day-btn'); if (allBtn && dayBtn) { allBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold ' + (view === 'all' ? 'bg-barber-gold text-black' : 'bg-black/40 text-gray-300 border border-barber-border'); dayBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold ' + (view === 'day' ? 'bg-barber-gold text-black' : 'bg-black/40 text-gray-300 border border-barber-border'); } renderOwnerDashboard(); } window.setOwnerAgendaView = setOwnerAgendaView;
         let bookingToDeleteId = null;
         let bookingToEditId = null;
         let clientBookingToCancelId = null;
