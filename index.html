@@ -1074,7 +1074,7 @@
         };
 
         function updateServicePriceUI() {
-            const pTaglio = Number(servicePrices.taglio) || 8;
+            const pTaglio = Number(servicePrices.taglio) || 10;
             const pBarba = Number(servicePrices.barba) || 10;
 
             const clientTaglioDisp = document.getElementById('client-price-taglio-display');
@@ -1564,7 +1564,7 @@
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-barber-gold/15 text-barber-gold border border-barber-gold/30">${b.time}</span>
                             </div>
                             <p class="text-xs text-gray-300 mt-1">
-                                ${b.service} • <span class="text-barber-gold font-semibold">€${b.price}</span>
+                                ${b.date} • ${b.time} • ${b.service} • <span class="text-barber-gold font-semibold">€${b.price}</span>
                                 ${b.clientPhone ? ` • <span class="text-gray-400">${b.clientPhone}</span>` : ''}
                             </p>
                             ${b.notes ? `<p class="text-[11px] text-gray-400 italic mt-0.5">"${b.notes}"</p>` : ''}
