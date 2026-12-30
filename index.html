@@ -142,11 +142,11 @@
                 <h3 class="text-base font-bold text-white">I miei tagli</h3>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <img src="taglio-1.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
-                <img src="taglio-2.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
-                <img src="taglio-3.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
-                <img src="taglio-4.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
-                <img src="taglio-5.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">                 <img src="taglio-6.jpg" alt="Esempio di taglio" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30">
+                <figure class="m-0"><img src="taglio-1.jpg" alt="Mid fade" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30"><figcaption class="mt-2 text-center text-sm font-semibold tracking-wide text-gray-100"><span class="text-barber-gold">•</span> Mid fade</figcaption></figure>
+                <figure class="m-0"><img src="taglio-2.jpg" alt="Mid fade" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30"><figcaption class="mt-2 text-center text-sm font-semibold tracking-wide text-gray-100"><span class="text-barber-gold">•</span> Mid fade</figcaption></figure>
+                <figure class="m-0"><img src="taglio-3.jpg" alt="Mid fade" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30"><figcaption class="mt-2 text-center text-sm font-semibold tracking-wide text-gray-100"><span class="text-barber-gold">•</span> Mid fade</figcaption></figure>
+                <figure class="m-0"><img src="taglio-4.jpg" alt="Burst fade" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30"><figcaption class="mt-2 text-center text-sm font-semibold tracking-wide text-gray-100"><span class="text-barber-gold">•</span> Burst fade</figcaption></figure>
+                <figure class="m-0"><img src="taglio-5.jpg" alt="Burst fade" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30"><figcaption class="mt-2 text-center text-sm font-semibold tracking-wide text-gray-100"><span class="text-barber-gold">•</span> Burst fade</figcaption></figure>                 <figure class="m-0"><img src="taglio-6.jpg" alt="Low taper" loading="lazy" class="w-full aspect-[4/5] object-cover rounded-xl border border-barber-gold/30"><figcaption class="mt-2 text-center text-sm font-semibold tracking-wide text-gray-100"><span class="text-barber-gold">•</span> Low taper</figcaption></figure>
             </div>
         </section>
 
@@ -1504,7 +1504,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">
+                        <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">${(b.status === 'pending' || b.status === 'confirmed') ? `<button type="button" onclick="addBookingToCalendar('${b.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-barber-gold text-black text-xs font-bold hover:opacity-90 transition"><i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Aggiungi a Calendario</button>` : ''}
                             ${b.status === 'pending' ? `
                                 <button onclick="updateBookingStatus('${b.id}', 'confirmed')"
                                     class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-black transition flex items-center gap-1">
@@ -1584,7 +1584,7 @@
                             </p>
                             ${b.notes ? `<p class="text-[11px] text-gray-400 italic mt-0.5">"${b.notes}"</p>` : ''}
                         </div>
-                        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">${(b.status === 'pending' || b.status === 'confirmed') ? `<button type="button" onclick="addBookingToCalendar('${b.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-barber-gold text-black text-xs font-bold hover:opacity-90 transition"><i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Aggiungi a Calendario</button>` : ''}
                             <button type="button" onclick="updateBookingStatus('${b.id}', 'confirmed')"
                                 class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-black transition flex items-center gap-1">
                                 <i data-lucide="check" class="w-3.5 h-3.5"></i>
@@ -1643,6 +1643,7 @@
             return localId;
         }
 
+        window.addBookingToCalendar = function(id) { var b = bookings.find(function(x) { return x.id === id; }); if (!b || !b.date || !b.time) return; var d = String(b.date).split('-'), t = String(b.time).split(':'); if (d.length !== 3 || t.length < 2) return; var pad = function(n) { return String(n).padStart(2, '0'); }; var fmt = function(y, mo, da, h, mi) { return y + pad(mo) + pad(da) + 'T' + pad(h) + pad(mi) + '00'; }; var end = new Date(Date.UTC(+d[0], +d[1] - 1, +d[2], +t[0], +t[1] + 40)); var esc = function(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }; var now = new Date(); var stamp = now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + 'T' + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z'; var desc = 'Servizio: ' + (b.service || '') + (b.price != null ? '\nPrezzo: ' + b.price + ' €' : '') + '\nCliente: ' + (b.clientName || ''); var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AME BARBER//Prenotazioni//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VTIMEZONE', 'TZID:Europe/Rome', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE', 'BEGIN:VEVENT', 'UID:ame-barber-' + String(b.id).replace(/[^A-Za-z0-9_-]/g, '') + '@cri1905.github.io', 'DTSTAMP:' + stamp, 'DTSTART;TZID=Europe/Rome:' + fmt(+d[0], +d[1], +d[2], +t[0], +t[1]), 'DTEND;TZID=Europe/Rome:' + fmt(end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate(), end.getUTCHours(), end.getUTCMinutes()), 'SUMMARY:' + esc('AME BARBER - ' + (b.clientName || 'Cliente')), 'DESCRIPTION:' + esc(desc), 'END:VEVENT', 'END:VCALENDAR']; var blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'ame-barber-' + b.date + '-' + String(b.time).replace(':', '') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function() { URL.revokeObjectURL(url); }, 4000); };
         window.updateBookingStatus = async function(id, newStatus, byClient = false) {
             const targetBooking = bookings.find(b => b.id === id);
 
