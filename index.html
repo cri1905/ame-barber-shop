@@ -1720,17 +1720,17 @@
             if (!bookingToEditId) return;
             const newTime = document.getElementById('edit-booking-time').value;
             const newDuration = parseInt(document.getElementById('edit-booking-duration').value, 10) || 45;
-            const id = bookingToEditId;
+            const id = bookingToEditId; const bookingBeforeEdit = (() => { const foundBooking = bookings.find(b => b.id === id); return foundBooking ? { ...foundBooking } : null; })(); let calendarEditCloudFailed = false;
             closeEditBookingModal();
 
             if (db && currentUser && bookingsColRef && !String(id).startsWith('local_')) {
                 try {
                     const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id);
                     await updateDoc(docRef, { time: newTime, duration: newDuration });
-                    showToast('Orario e durata aggiornati!'); if (!calendarEditCloudFailed && bookingBeforeEdit && (bookingBeforeEdit.status === 'confirmed' || bookingBeforeEdit.status === 'completed')) window.openBookingCalendarUpdate({ ...bookingBeforeEdit, date: newDate, time: newTime, duration: newDuration }, newDuration !== (bookingBeforeEdit.duration || 45) ? newDuration : 40);
+                    showToast('Orario e durata aggiornati!'); if (!calendarEditCloudFailed && bookingBeforeEdit && (bookingBeforeEdit.status === 'confirmed' || bookingBeforeEdit.status === 'completed')) window.openBookingCalendarUpdate({ ...bookingBeforeEdit, date: bookingBeforeEdit.date, time: newTime, duration: newDuration }, newDuration !== (bookingBeforeEdit.duration || 45) ? newDuration : 40);
                     return;
                 } catch (err) {
-                    console.error("Errore modifica appuntamento:", err);
+                    console.error("Errore modifica appuntamento:", err); calendarEditCloudFailed = true;
                 }
             }
 
@@ -1742,7 +1742,7 @@
                 renderClientTimeSlots();
                 renderClientMyBookings();
                 renderOwnerDashboard();
-                showToast('Orario e durata aggiornati!'); if (!calendarEditCloudFailed && bookingBeforeEdit && (bookingBeforeEdit.status === 'confirmed' || bookingBeforeEdit.status === 'completed')) window.openBookingCalendarUpdate({ ...bookingBeforeEdit, date: newDate, time: newTime, duration: newDuration }, newDuration !== (bookingBeforeEdit.duration || 45) ? newDuration : 40);
+                showToast('Orario e durata aggiornati!'); if (!calendarEditCloudFailed && bookingBeforeEdit && (bookingBeforeEdit.status === 'confirmed' || bookingBeforeEdit.status === 'completed')) window.openBookingCalendarUpdate({ ...bookingBeforeEdit, date: bookingBeforeEdit.date, time: newTime, duration: newDuration }, newDuration !== (bookingBeforeEdit.duration || 45) ? newDuration : 40);
             }
         };
 
