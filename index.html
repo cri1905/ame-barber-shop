@@ -975,7 +975,7 @@
             return String(phoneStr || '').replace(/\D+/g, '');
         }
 
-        function renderClientMyBookings() {
+        function isClientChangeLocked(b, nowMs) { if (!b || !b.date || !b.time) return false; var d = String(b.date).split('-'); var t = String(b.time).split(':'); if (d.length !== 3 || t.length < 2) return false; var utcGuess = Date.UTC(+d[0], +d[1] - 1, +d[2], +t[0], +t[1]); if (isNaN(utcGuess)) return false; var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(utcGuess)); var p = {}; parts.forEach(function(x) { p[x.type] = x.value; }); var romeAsUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second); var startMs = utcGuess - (romeAsUtc - utcGuess); return startMs - (nowMs == null ? Date.now() : nowMs) < 12 * 60 * 60 * 1000; } function renderClientMyBookings() {
             const section = document.getElementById('client-my-bookings-section');
             const list = document.getElementById('client-my-bookings-list');
             const badge = document.getElementById('client-bookings-badge');
@@ -1016,7 +1016,7 @@
                     ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-700/60 text-gray-400 border border-gray-600">Annullata</span>`
                     : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">In attesa di conferma</span>`;
 
-                const canCancel = b.status === 'pending' || b.status === 'confirmed';
+                const clientChangeLocked = (b.status === 'pending' || b.status === 'confirmed') && isClientChangeLocked(b); const canCancel = (b.status === 'pending' || b.status === 'confirmed') && !clientChangeLocked;
 
                 return `
                     <div class="bg-barber-dark border border-barber-border rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1030,7 +1030,7 @@
                                 <span class="text-gray-200 font-medium">${b.date}</span> alle <span class="text-barber-gold font-semibold">${b.time}</span> (${b.duration || 45} min) • ${b.clientName}
                             </p>
                         </div>
-                        ${canCancel ? `
+                        ${clientChangeLocked ? `<p class="text-xs text-amber-300 self-start sm:self-center max-w-xs">Non puoi più modificare o annullare questo appuntamento: mancano meno di 12 ore. Per qualsiasi cosa contatta AME BARBER.</p>` : ''} ${canCancel ? `
                             <button type="button" onclick="openClientCancelModal('${b.id}')"
                                 class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 transition self-start sm:self-center shrink-0">
                                 Annulla Prenotazione
@@ -1042,7 +1042,7 @@
             lucide.createIcons();
         }
 
-        window.openClientCancelModal = function(id) {
+        window.openClientCancelModal = function(id) { const bookingToCancel = bookings.find(b => b.id === id); if (bookingToCancel && isClientChangeLocked(bookingToCancel)) { showToast('Non puoi più modificare o annullare questo appuntamento: mancano meno di 12 ore. Per qualsiasi cosa contatta AME BARBER.'); renderClientMyBookings(); return; }
             clientBookingToCancelId = id;
             const modal = document.getElementById('client-cancel-modal');
             if (modal) {
@@ -1062,7 +1062,7 @@
 
         document.getElementById('confirm-client-cancel-btn')?.addEventListener('click', async () => {
             if (!clientBookingToCancelId) return;
-            const id = clientBookingToCancelId;
+            const id = clientBookingToCancelId; const bookingToCancel = bookings.find(b => b.id === id); if (bookingToCancel && isClientChangeLocked(bookingToCancel)) { closeClientCancelModal(); showToast('Non puoi più modificare o annullare questo appuntamento: mancano meno di 12 ore. Per qualsiasi cosa contatta AME BARBER.'); renderClientMyBookings(); return; }
             closeClientCancelModal();
             await window.updateBookingStatus(id, 'cancelled', true);
         });
@@ -1156,7 +1156,7 @@
         // =====================================================================
         document.getElementById('confirm-client-cancel-btn')?.addEventListener('click', async () => {
             if (!clientBookingToCancelId) return;
-            const id = clientBookingToCancelId;
+            const id = clientBookingToCancelId; const bookingToCancel = bookings.find(b => b.id === id); if (bookingToCancel && isClientChangeLocked(bookingToCancel)) { closeClientCancelModal(); showToast('Non puoi più modificare o annullare questo appuntamento: mancano meno di 12 ore. Per qualsiasi cosa contatta AME BARBER.'); renderClientMyBookings(); return; }
             const cancelledBooking = bookings.find(b => b.id === id);
             closeClientCancelModal();
             await window.updateBookingStatus(id, 'cancelled', true);
@@ -1647,9 +1647,9 @@
             return localId;
         }
 
-        window.addBookingToCalendar = function(id) { var b = bookings.find(function(x) { return x.id === id; }); if (!b || !b.date || !b.time) return; var d = String(b.date).split('-'), t = String(b.time).split(':'); if (d.length !== 3 || t.length < 2) return; var pad = function(n) { return String(n).padStart(2, '0'); }; var fmt = function(y, mo, da, h, mi) { return y + pad(mo) + pad(da) + 'T' + pad(h) + pad(mi) + '00'; }; var end = new Date(Date.UTC(+d[0], +d[1] - 1, +d[2], +t[0], +t[1] + 40)); var esc = function(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }; var now = new Date(); var stamp = now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + 'T' + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z'; var desc = 'Servizio: ' + (b.service || '') + (b.price != null ? '\nPrezzo: ' + b.price + ' €' : '') + '\nCliente: ' + (b.clientName || ''); var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AME BARBER//Prenotazioni//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VTIMEZONE', 'TZID:Europe/Rome', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE', 'BEGIN:VEVENT', 'UID:ame-barber-' + String(b.id).replace(/[^A-Za-z0-9_-]/g, '') + '@cri1905.github.io', 'DTSTAMP:' + stamp, 'DTSTART;TZID=Europe/Rome:' + fmt(+d[0], +d[1], +d[2], +t[0], +t[1]), 'DTEND;TZID=Europe/Rome:' + fmt(end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate(), end.getUTCHours(), end.getUTCMinutes()), 'SUMMARY:' + esc('AME BARBER - ' + (b.clientName || 'Cliente')), 'DESCRIPTION:' + esc(desc), 'END:VEVENT', 'END:VCALENDAR']; var blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'ame-barber-' + b.date + '-' + String(b.time).replace(':', '') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function() { URL.revokeObjectURL(url); }, 4000); };
+        window.downloadBookingCalendarIcs = function(b, options) { options = options || {}; if (!b || !b.date || !b.time) return false; var d = String(b.date).split('-'), t = String(b.time).split(':'); if (d.length !== 3 || t.length < 2) return; var pad = function(n) { return String(n).padStart(2, '0'); }; var fmt = function(y, mo, da, h, mi) { return y + pad(mo) + pad(da) + 'T' + pad(h) + pad(mi) + '00'; }; var end = new Date(Date.UTC(+d[0], +d[1] - 1, +d[2], +t[0], +t[1] + (options.durationMinutes || 40))); var esc = function(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }; var now = new Date(); var stamp = now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + 'T' + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z'; var desc = 'Servizio: ' + (b.service || '') + (b.price != null ? '\nPrezzo: ' + b.price + ' €' : '') + '\nCliente: ' + (b.clientName || ''); var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AME BARBER//Prenotazioni//IT', 'CALSCALE:GREGORIAN', 'METHOD:' + (options.method || 'PUBLISH'), 'BEGIN:VTIMEZONE', 'TZID:Europe/Rome', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE', 'BEGIN:VEVENT', 'UID:ame-barber-' + String(b.id).replace(/[^A-Za-z0-9_-]/g, '') + '@cri1905.github.io', 'DTSTAMP:' + stamp, 'SEQUENCE:' + (options.sequence != null ? options.sequence : 0), 'STATUS:' + (options.status || 'CONFIRMED'), 'DTSTART;TZID=Europe/Rome:' + fmt(+d[0], +d[1], +d[2], +t[0], +t[1]), 'DTEND;TZID=Europe/Rome:' + fmt(end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate(), end.getUTCHours(), end.getUTCMinutes()), 'SUMMARY:' + esc('AME BARBER - ' + (b.clientName || 'Cliente')), 'DESCRIPTION:' + esc(desc), 'END:VEVENT', 'END:VCALENDAR']; var blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = (options.filenamePrefix || 'ame-barber-') + b.date + '-' + String(b.time).replace(':', '') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function() { URL.revokeObjectURL(url); }, 4000); showToast(options.toastMessage || 'Evento calendario pronto: conferma per salvarlo.'); return true; }; window.addBookingToCalendar = function(id) { var b = bookings.find(function(x) { return x.id === id; }); window.downloadBookingCalendarIcs(b); }; window.openBookingCalendarUpdate = function(b, durationMinutes) { window.downloadBookingCalendarIcs(b, { method: 'PUBLISH', status: 'CONFIRMED', sequence: Math.floor(Date.now() / 1000), durationMinutes: durationMinutes, filenamePrefix: 'ame-barber-aggiornato-', toastMessage: 'Aggiornamento calendario pronto: conferma per salvarlo.' }); }; window.openBookingCalendarCancellation = function(b) { window.downloadBookingCalendarIcs(b, { method: 'CANCEL', status: 'CANCELLED', sequence: Math.floor(Date.now() / 1000), filenamePrefix: 'ame-barber-cancellato-', toastMessage: 'Cancellazione calendario pronta: conferma per applicarla.' }); };
         window.updateBookingStatus = async function(id, newStatus, byClient = false) {
-            const targetBooking = bookings.find(b => b.id === id);
+            const targetBooking = bookings.find(b => b.id === id); const bookingBeforeCalendar = targetBooking ? { ...targetBooking } : null; if (byClient && newStatus === 'cancelled' && bookingBeforeCalendar && isClientChangeLocked(bookingBeforeCalendar)) { showToast('Non puoi più modificare o annullare questo appuntamento: mancano meno di 12 ore. Per qualsiasi cosa contatta AME BARBER.'); return; }
 
             // Apre WhatsApp con il messaggio già pronto quando il titolare approva o rifiuta
             if (!byClient && (newStatus === 'confirmed' || newStatus === 'rejected') && targetBooking) {
@@ -1663,9 +1663,9 @@
                     if (byClient) {
                         showToast('Prenotazione annullata con successo.');
                     } else if (newStatus === 'confirmed') {
-                        showToast('Prenotazione approvata! WhatsApp aperto con il messaggio pronto.');
+                        showToast('Prenotazione approvata! WhatsApp aperto con il messaggio pronto.'); if (bookingBeforeCalendar) window.downloadBookingCalendarIcs({ ...bookingBeforeCalendar, status: 'confirmed' });
                     } else if (newStatus === 'rejected') {
-                        showToast('Prenotazione rifiutata. WhatsApp aperto con il messaggio pronto.');
+                        showToast('Prenotazione rifiutata. WhatsApp aperto con il messaggio pronto.'); if (bookingBeforeCalendar && (bookingBeforeCalendar.status === 'confirmed' || bookingBeforeCalendar.status === 'completed')) window.openBookingCalendarCancellation(bookingBeforeCalendar);
                     } else {
                         showToast('Taglio completato!');
                     }
@@ -1688,9 +1688,9 @@
                 if (byClient) {
                     showToast('Prenotazione annullata con successo.');
                 } else if (newStatus === 'confirmed') {
-                    showToast('Prenotazione approvata! WhatsApp aperto con il messaggio pronto.');
+                    showToast('Prenotazione approvata! WhatsApp aperto con il messaggio pronto.'); if (bookingBeforeCalendar) window.downloadBookingCalendarIcs({ ...bookingBeforeCalendar, status: 'confirmed' });
                 } else if (newStatus === 'rejected') {
-                    showToast('Prenotazione rifiutata. WhatsApp aperto con il messaggio pronto.');
+                    showToast('Prenotazione rifiutata. WhatsApp aperto con il messaggio pronto.'); if (bookingBeforeCalendar && (bookingBeforeCalendar.status === 'confirmed' || bookingBeforeCalendar.status === 'completed')) window.openBookingCalendarCancellation(bookingBeforeCalendar);
                 } else {
                     showToast('Taglio completato!');
                 }
@@ -1727,7 +1727,7 @@
                 try {
                     const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id);
                     await updateDoc(docRef, { time: newTime, duration: newDuration });
-                    showToast('Orario e durata aggiornati!');
+                    showToast('Orario e durata aggiornati!'); if (!calendarEditCloudFailed && bookingBeforeEdit && (bookingBeforeEdit.status === 'confirmed' || bookingBeforeEdit.status === 'completed')) window.openBookingCalendarUpdate({ ...bookingBeforeEdit, date: newDate, time: newTime, duration: newDuration }, newDuration !== (bookingBeforeEdit.duration || 45) ? newDuration : 40);
                     return;
                 } catch (err) {
                     console.error("Errore modifica appuntamento:", err);
@@ -1742,7 +1742,7 @@
                 renderClientTimeSlots();
                 renderClientMyBookings();
                 renderOwnerDashboard();
-                showToast('Orario e durata aggiornati!');
+                showToast('Orario e durata aggiornati!'); if (!calendarEditCloudFailed && bookingBeforeEdit && (bookingBeforeEdit.status === 'confirmed' || bookingBeforeEdit.status === 'completed')) window.openBookingCalendarUpdate({ ...bookingBeforeEdit, date: newDate, time: newTime, duration: newDuration }, newDuration !== (bookingBeforeEdit.duration || 45) ? newDuration : 40);
             }
         };
 
@@ -1762,12 +1762,12 @@
 
         document.getElementById('confirm-delete-btn')?.addEventListener('click', async () => {
             if (!bookingToDeleteId) return;
-            const id = bookingToDeleteId;
+            const id = bookingToDeleteId; const bookingToDeleteSnapshot = (() => { const foundBooking = bookings.find(b => b.id === id); return foundBooking ? { ...foundBooking } : null; })();
             closeDeleteModal();
 
             if (db && currentUser && bookingsColRef && !String(id).startsWith('local_')) {
                 try {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id));
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id)); if (bookingToDeleteSnapshot && (bookingToDeleteSnapshot.status === 'confirmed' || bookingToDeleteSnapshot.status === 'completed')) window.openBookingCalendarCancellation(bookingToDeleteSnapshot);
                     showToast('Appuntamento eliminato.');
                     return;
                 } catch (err) {
@@ -1775,7 +1775,7 @@
                 }
             }
 
-            bookings = bookings.filter(b => b.id !== id);
+            if ((!db || !currentUser || !bookingsColRef || String(id).startsWith('local_')) && bookingToDeleteSnapshot && (bookingToDeleteSnapshot.status === 'confirmed' || bookingToDeleteSnapshot.status === 'completed')) window.openBookingCalendarCancellation(bookingToDeleteSnapshot); bookings = bookings.filter(b => b.id !== id);
             renderClientTimeSlots();
             renderClientMyBookings();
             renderOwnerDashboard();
